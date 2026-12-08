@@ -606,10 +606,11 @@ function weekView(){
   const sel=C.schSel||[];
   const schRows=ds.map(n=>['오전','오후'].map(slot=>`<div class="wl" style="color:${TEAM_TEXT['디자인']}">${slot==='오전'?esc(n):''} ${slot}</div>`+ks.map(k=>{ const r=schOf(n,k,slot); const key=n+'|'+k+'|'+slot; const ed=canEditSch(n);
       return `<div class="sc${ed?' ed':''}${sel.indexOf(key)>=0?' sel':''}" ${ed?`data-act="schCell" data-k="${esc(key)}" role="button" tabindex="0" aria-pressed="${sel.indexOf(key)>=0}" aria-label="${esc(n+' '+k+' '+slot+(r?' '+schLabel(r):' 비어 있음'))}"`:''}>${r?`<span class="sb k${SCH_K[r.type]||0}" title="${esc(schLabel(r))}">${esc(schLabel(r))}</span>`:''}</div>`; }).join('')).join('')).join('');
-  const editBar = sel.length ? `<div style="grid-column:1/-1;border-left:0;background:var(--brandbg);padding:10px" class="row"><b>${sel.length}칸 골랐어요</b>
-      <select id="schType" style="width:auto;min-height:40px;padding:4px 10px">${['다른 업무','휴가','외부'].map(x=>`<option>${x}</option>`).join('')}</select>
-      <input id="schTitle" placeholder="메모 (디자인·마케팅만 보여요)" style="flex:1 1 180px;min-height:40px">
-      <button class="btn pri" data-act="schSave">저장</button><button class="btn" data-act="schClear">칸 비우기</button><button class="btn" data-act="schCancel">선택 취소</button></div>` : '';
+  const has=sel.filter(k=>{ const p=k.split('|'); return schOf(p[0],p[1],p[2]); }).length;
+  const editBar = sel.length ? `<div style="grid-column:1/-1;border-left:0;background:var(--brandbg);padding:10px" class="row"><b>${sel.length}칸 골랐어요${has?` <span class="muted small" style="font-weight:400">(이미 적힌 칸 ${has}개 · 저장하면 고쳐져요)</span>`:''}</b>
+      <select id="schType" style="width:auto;min-height:40px;padding:4px 10px">${['다른 업무','휴가','외부'].map(x=>`<option ${C.schType===x?'selected':''}>${x}</option>`).join('')}</select>
+      <input id="schTitle" value="${esc(C.schTitle||'')}" placeholder="메모 (디자인·마케팅만 보여요)" style="flex:1 1 180px;min-height:40px">
+      <button class="btn pri" data-act="schSave">${has===sel.length?'수정 저장':'저장'}</button>${has?'<button class="btn" data-act="schClear">칸 비우기</button>':''}<button class="btn" data-act="schCancel">선택 취소</button></div>` : '';
   const schHead = ds.length ? `<div style="grid-column:1/-1;border-left:0;padding:10px 6px 4px" class="row"><b style="color:${TEAM_TEXT['디자인']}">디자이너 일정</b>${info(S.me.team==='디자인'?'내 칸을 눌러 여러 칸을 고른 뒤 종류(다른 업무·휴가·외부)를 저장하세요. 다른 팀에는 메모 없이 "다른 디자인 업무"로만 보여요. 디자인 요청을 보낼 때 이 일정으로 겹침을 확인해요.':'디자이너가 직접 적은 일정이에요. 디자인 요청을 보낼 때 이 일정과 겹치면 미리 알려드려요.','디자이너 일정 설명')}${S.me.team==='디자인'?'<span class="muted small">내 칸을 눌러 고르세요</span>':''}</div>${editBar}` : '';
   return `<div class="wk">${head}${evs.length?`<div class="wkbars"><div class="wl" style="grid-row:1/span ${evs.length};grid-column:1">행사 기간</div>${bars}</div>`:'<div class="wl">행사 기간</div><div style="grid-column:2/-1" class="muted small">이 주에는 행사가 없어요</div>'}${items}${schHead}${schRows}</div>`;
 }
@@ -1233,12 +1234,14 @@ document.addEventListener('click', async e=>{
     else if(a==='bgLock'){ const v=digits((document.getElementById('lk-'+el.dataset.id)||{}).value||''); if(!v){ toast('확정할 금액을 넣어주세요',true); return; } await api('lockBudget',{event_id:el.dataset.id,amount:v}); toast('광고비를 확정했어요. 남은 예산을 다른 행사에 다시 나눴어요'); render(); }
     else if(a==='bgUnlock'){ await api('lockBudget',{event_id:el.dataset.id,unlock:true}); toast('확정을 풀었어요'); render(); }
     else if(a==='calDay'){ S.cal.sel=el.dataset.d; render(); }
-    else if(a==='schCell'){ const k=el.dataset.k, l=S.cal.schSel, i=l.indexOf(k); if(i>=0) l.splice(i,1); else l.push(k); render(); }
-    else if(a==='schCancel'){ S.cal.schSel=[]; render(); }
+    else if(a==='schCell'){ const C=S.cal, k=el.dataset.k, l=C.schSel, i=l.indexOf(k);
+      if(i>=0) l.splice(i,1); else { if(!l.length){ const p=k.split('|'), r=schOf(p[0],p[1],p[2]); C.schType=r?r.type:'다른 업무'; C.schTitle=r?(r.title||''):''; } l.push(k); }
+      if(!l.length){ C.schType=''; C.schTitle=''; } render(); const ti=document.getElementById('schTitle'); if(ti && l.length===1 && i<0) ti.focus(); }
+    else if(a==='schCancel'){ S.cal.schSel=[]; S.cal.schType=''; S.cal.schTitle=''; render(); }
     else if(a==='schSave'||a==='schClear'){ const l=S.cal.schSel; const byD={}; l.forEach(k=>{ const p=k.split('|'); (byD[p[0]]=byD[p[0]]||[]).push({date:p[1],slot:p[2]}); });
       const type=(document.getElementById('schType')||{}).value, title=(document.getElementById('schTitle')||{}).value||'';
       for(const n of Object.keys(byD)) await api('saveSchedule',{designer:n,cells:byD[n],type,title,clear:a==='schClear'});
-      S.cal.schSel=[]; toast(a==='schClear'?'칸을 비웠어요':'일정을 저장했어요. 다른 팀에는 "다른 디자인 업무"로 보여요'); render(); }
+      S.cal.schSel=[]; S.cal.schType=''; S.cal.schTitle=''; toast(a==='schClear'?'칸을 비웠어요':'일정을 저장했어요. 다른 팀에는 "다른 디자인 업무"로 보여요'); render(); }
     else if(a==='designOk'){ await api('designAccept',{req_id:el.dataset.id,ok:true}); toast('제안한 날짜로 진행해요. 디자이너에게 알렸어요'); render(); }
     else if(a==='designAgain'){ const note=prompt('어떻게 다시 맞추고 싶은지 적어주세요 (디자이너에게 메일이 가요)'); if(!note) return; await api('designAccept',{req_id:el.dataset.id,ok:false,note}); toast('다시 협의하자고 디자이너에게 알렸어요'); render(); }
     else if(a==='sendGo'){ const x=S.send; const nEl=document.getElementById('sendNote'); const note=nEl?nEl.value.trim():''; if(x.needNote&&!note){ toast('내용을 적어주세요',true); return; } await x.run(x.to.slice(), note); S.send=null; if(!x.selfToast) toast((x.done||'보냈어요')+(x.to.length?' · '+x.to.join(', ')+'님께 메일이 갔어요':' · 메일은 보내지 않았어요')); render(); }
@@ -1343,6 +1346,7 @@ document.addEventListener('input', e=>{
   if(t.id==='proofAmt' && S.proof){ S.proof.amount=t.value; return; }
   if(t.id==='sendNote' && S.send){ S.send.note=t.value; return; }
   if(t.id==='cancelReason' && S.cancel){ S.cancel.reason=t.value; return; }
+  if(t.id==='schTitle' && S.cal){ S.cal.schTitle=t.value; return; }
   if(t.dataset && (t.dataset.fd||t.dataset.ft) && S.draft){ const k=syncDT(t);
     if(k==='start_at' && S.draft.start_at){ const ed=document.querySelector('[data-fd="end_at"]'); if(ed && !ed.value){ ed.value=S.draft.start_at.slice(0,10); syncDT(ed); } }
     updateParts(); return; }
@@ -1355,6 +1359,7 @@ document.addEventListener('input', e=>{
 document.addEventListener('change', e=>{
   const t=e.target, id=t.id;
   if(id==='calWho'){ S.cal.who=t.value; render(); }
+  else if(id==='schType' && S.cal){ S.cal.schType=t.value; }
   else if(id==='fChannel'){ S.channel=t.value; render(); }
   else if(id==='fBrand'){ S.brand=t.value; render(); }
   else if(id==='fCancel'){ S.showCancel=t.checked; render(); }
