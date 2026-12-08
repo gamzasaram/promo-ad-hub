@@ -124,6 +124,26 @@ label.f .help{font-weight:400;font-size:13px;color:var(--muted)}
 .pick{border:1px solid #C4CAD3;background:#fff;border-radius:999px;padding:6px 14px;min-height:38px;font-size:14px;font-weight:700}
 .pick.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .pthumbs{display:flex;flex-wrap:wrap;gap:6px}.pthumb{width:88px;height:60px;border-radius:6px;border:1px solid var(--line);padding:0;overflow:hidden;background:#E9ECF0}.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.wk{display:grid;grid-template-columns:96px repeat(7,minmax(96px,1fr));min-width:770px}
+.wk>div{border-bottom:1px solid var(--line2);border-left:1px solid var(--line2);padding:6px;min-width:0}
+.wk>.wl{border-left:0;font-size:12px;color:var(--muted);font-weight:700;display:flex;align-items:center}
+.wkh{background:#fff;border:0;width:100%;text-align:left;font-size:13px;padding:8px 6px;display:flex;flex-direction:column;gap:1px;border-radius:6px}
+.wkh b{font-size:15px}.wkh.today{background:var(--brandbg)}.wkh.off{color:#9AA3AF}.wkh.sel{outline:2px solid var(--brand);outline-offset:-2px}
+.wkbars{grid-column:1/-1;display:grid;grid-template-columns:96px repeat(7,minmax(96px,1fr));grid-auto-flow:row dense;gap:3px 0;padding:6px 0!important;border-left:0!important}
+.bar{border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;color:#fff;background:#4A6A96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;text-align:left;margin:0 3px;min-height:0}
+.bar.on{background:#12B76A}.bar.end{background:#AEB5C0}
+.ci{display:block;width:100%;text-align:left;border:0;border-left:3px solid #AEB5C0;background:#F7F8FA;border-radius:4px;padding:3px 6px;font-size:12px;line-height:1.35;margin-bottom:3px;min-height:0}
+.ci.now{background:#fff;box-shadow:0 0 0 1px var(--line);font-weight:700}.ci.mine{background:var(--brandbg)}.ci.ms{opacity:.6}
+.sc{min-height:36px}.sc.ed{cursor:pointer}.sc.ed:hover{background:#F7F8FA}.sc.sel{outline:2px solid var(--brand);outline-offset:-2px;background:var(--brandbg)}
+.sb{display:block;border-radius:4px;padding:3px 6px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb.k0{background:#EEEAFB;color:#4B3A9E}.sb.k1{background:#FEE4E2;color:#A3180D}.sb.k2{background:#FBF1DC;color:#7A520E}
+.mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mc{min-height:104px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px;text-align:left;display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}
+.mc.out{opacity:.4}.mc.today{border:2px solid var(--brand)}.mc.sel{background:var(--brandbg)}.mc.off .md{color:#9AA3AF}
+.md{font-weight:700;font-size:13px}
+.bgbar{display:flex;height:18px;border-radius:9px;overflow:hidden;background:#ECEFF4}.bgbar i{display:block;height:100%}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:150px;flex:1 1 150px}
+.kpi b{font-size:22px;line-height:1.2}.kpi span{font-size:13px;color:var(--muted)}
 .chk{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}.chk li{display:flex;gap:8px;align-items:flex-start}
 .hint{font-size:13px;color:var(--muted)}
 .modal{position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -159,7 +179,7 @@ const ECOM_FIELDS = ['ecom_owner','channel','brand','event_name','start_at','end
 const AD_WAIT = ['계획','세팅완료','확인필요',''];
 const AD_ST = { 계획:['n','계획'], 세팅완료:['y','세팅 완료'], 집행중:['on','광고 ON'], 종료:['n','종료'], 미집행:['n','미집행'], 확인필요:['y','확인 필요'] };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const GUIDE_VER = '2';
+const GUIDE_VER = { '이커머스':'2', '마케팅':'2', '디자인':'3' };
 const MKT_FIELDS = ['mkt_owner','review_status','ad_start_at','ad_end_at'];
 const FILE_OWNER = { '기획안': '마케팅', '시안': '디자인', '전체': '마케팅' };
 const CLOSED = ['확인완료','협의완료'];
@@ -263,7 +283,7 @@ function topFlag(ev){
   if (ev.pokemon_exposure==='미응답') return '<span class="chip r">포켓몬 답변 필요</span>';
   const toAd = ev.ad_start_at ? diff(day(ev.ad_start_at), today()) : null;
   if (!ev.landing_url && toAd!==null && toAd<=p.landing_warn_days) return '<span class="chip r">랜딩 URL 없음</span>';
-  const dr=designOf(ev.event_id); if(dr && dr.conflict==='Y') return '<span class="chip r">디자인 일정 충돌</span>';
+  const dr=designOf(ev.event_id); if(dr && dr.conflict==='Y' && dr.status!=='완료' && dr.promise_ok!=='Y') return '<span class="chip r">디자인 날짜 협의 필요</span>';
   if (ev.status!=='임시저장' && !(Number(ev.target_sales)>0)) return '<span class="chip y">목표 매출 없음</span>';
   if (ev.review_needed==='Y' && ev.review_status!=='완료') return `<span class="chip y">포켓몬 감수 ${esc(ev.review_status)}</span>`;
   if ((ev._overlaps||[]).length) return '<span class="chip y">다른 채널과 겹쳐요</span>';
@@ -295,19 +315,20 @@ function repliesOf(fid){ return (S.data.feedback||[]).filter(f=>f.parent_id===fi
 function render(){
   const app=document.getElementById('app');
   if (!S.token || !S.me || !S.data) { app.innerHTML = loginView(); return; }
-  if (lget('pa_guide_'+S.me.team)!==GUIDE_VER && S.showGuide===undefined) S.showGuide=0;
+  if (lget('pa_guide_'+S.me.team)!==GUIDE_VER[S.me.team] && S.showGuide===undefined) S.showGuide=0;
   let body = '';
   if (S.view==='pipeline') body = pipelineView();
-  else if (S.view==='timeline') body = timelineView();
+  else if (S.view==='timeline') body = calendarView();
   else if (S.view==='event') body = eventView();
   else if (S.view==='new') body = newView();
+  else if (S.view==='budget') body = budgetView();
   else body = soonView(S.view);
   app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>${S.showNotice?noticeView():''}${S.showGuide!==undefined&&S.showGuide!==null?guideView():''}${S.del?delView():''}${S.send?sendView():''}${S.proof?proofView():''}${S.cancel?cancelView():''}${S.zoom?zoomView():''}`;
   if (S.view==='event' || S.zoom) loadImages();
 }
 function sideView(){
   const n = (S.data.events||[]).filter(isMyTurn).length;
-  const items=[['pipeline','파이프라인',n],['timeline','일정'],['budget','예산'],['results','결과'],['settings','설정']];
+  const items=[['pipeline','파이프라인',n],['timeline','캘린더'],['budget','예산'],['results','결과'],['settings','설정']];
   const unread=unreadCount();
   return `<aside class="side">
   <div style="font-weight:700;font-size:17px;padding:4px 12px 12px">행사 광고 통합관리</div>
@@ -327,7 +348,7 @@ function sideView(){
 const GUIDE={
  '이커머스':[['행사를 등록해요','왼쪽 [+ 행사 등록]에서 채널·기간·품목·혜택·목표 매출을 채워주세요. 날짜를 넣으면 언제까지 무엇이 필요한지 바로 보여요.'],['기획안이 오면 확인해요','마케팅팀이 기획안을 올리면 메일이 가요. 이미지를 클릭해 의견을 남기고 [의견 보내기] 또는 [기획안 승인]을 눌러주세요. 보내기 전에 메일 받을 사람을 고를 수 있어요.'],['시안의 가격·혜택을 확인해요','시안이 나오면 표기 확인 요청이 와요. 가격과 조건이 맞으면 [표기 확인 완료]를 눌러주세요.'],['광고가 나가는지 카드에서 봐요','마케팅팀이 광고를 켜고 확인하면 카드에 초록색 "광고 ON"이 떠요. 같은 기간 다른 채널과 품목이 겹치면 "다른 채널과 겹쳐요"로 알려드려요.']],
  '마케팅':[['파이프라인에서 할 일을 챙겨요','맨 위 숫자 중 "제가 할 차례"를 누르면 오늘 챙길 행사만 보여요. 2주 달력에서 날짜를 누르면 그날 일만 모아 보여드려요.'],['기획안을 올리고 확인 요청해요','PPT 장표를 캡처해 Ctrl+V로 올리면 이커머스에 확인 요청 메일이 가요. 보내기 전에 받는 사람을 고를 수 있어요. 받은 의견은 [반영할게요] 또는 [반박하기]로 답해요.'],['시안을 검토하고 확정해요','디자인 시안이 오면 수정 요청을 하거나 이커머스에 표기 확인을 요청하세요. 확인이 끝나면 [최종 확정]을 눌러주세요.'],['광고를 켜면 시작 확인을 눌러요','매체에서 광고를 켠 뒤 조건·광고 탭의 [광고 시작 확인]을 눌러주세요. 노출 화면 캡처, 집행 확인 메시지 캡처, 캠페인 ID 중 하나만 있으면 돼요. 끝나면 [광고 종료 확인]과 실제 쓴 금액도 적어주세요.']],
- '디자인':[['디자인 요청이 오면 날짜를 적어요','기획안이 합의되면 메일이 가요. 행사 화면의 디자인 요청에 시안·최종 가능일을 넣으면 접수돼요.'],['시안을 올려요','시안 이미지를 끌어다 놓거나 Ctrl+V로 올리세요. 매체에 바로 쓸 파일이면 "원본 그대로"를 골라주세요.'],['의견에 답하고 수정본을 올려요','핀 의견에 [반영할게요]로 답하고, 고친 시안을 새 버전으로 올리면 돼요.']]};
+ '디자인':[['디자인 요청이 오면 날짜를 적어요','기획안이 합의되면 메일이 가요. 행사 화면의 디자인 요청에 시안·최종 가능일을 넣으면 접수돼요.'],['시안을 올려요','시안 이미지를 끌어다 놓거나 Ctrl+V로 올리세요. 매체에 바로 쓸 파일이면 "원본 그대로"를 골라주세요.'],['의견에 답하고 수정본을 올려요','핀 의견에 [반영할게요]로 답하고, 고친 시안을 새 버전으로 올리면 돼요.'],['캘린더에 내 일정을 적어요','왼쪽 [캘린더] → 디자이너 일정에서 내 오전·오후 칸을 눌러 고른 뒤 다른 업무·휴가·외부로 저장하세요. 다른 팀에는 메모 없이 "다른 디자인 업무"로만 보여요. 일정이 겹치는 요청이 오면 가능한 날짜를 적어주세요.']]};
 function guideView(){
   const g=GUIDE[S.me.team]||[]; const i=S.showGuide||0; const st=g[i]; if(!st) return '';
   return `<div class="modal" role="dialog" aria-modal="true" aria-label="사용 안내"><div>
@@ -361,10 +382,10 @@ function sendView(){
   const rows=['이커머스','마케팅','디자인'].map(t=>{ const names=(R[t]||[]).filter(n=>n!==S.me.name); if(!names.length) return ''; return `<div class="row" style="gap:8px"><span style="width:74px;font-size:13px;font-weight:700;color:${TEAM_TEXT[t]}"><span class="dot" style="background:${TEAM_COLOR[t]};margin-right:5px"></span>${t}</span>${names.map(n=>`<button type="button" class="pick${x.to.indexOf(n)>=0?' on':''}" data-act="sendPick" data-n="${esc(n)}" aria-pressed="${x.to.indexOf(n)>=0}">${x.to.indexOf(n)>=0?'✓ ':''}${esc(n)}</button>`).join('')}</div>`; }).join('');
   return `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(x.title)}"><div>
     <h2 style="font-size:20px">${esc(x.title)}</h2>
-    ${x.desc?`<p style="margin:0">${esc(x.desc)}</p>`:''}
+    ${x.desc?`<p style="margin:0">${esc(x.desc)}</p>`:''}${x.warn||''}
     <div style="display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">메일 받을 사람 ${info('기본으로 이 단계 담당자가 골라져 있어요. 눌러서 더하거나 뺄 수 있어요. 고른 분께 메일과 알림이 함께 가요.','받는 사람 설명')}</b>${rows}</div>
     ${x.noNote?'':`<label class="f">${esc(x.noteLabel||'함께 남길 메모 (선택)')}<textarea id="sendNote" rows="3">${esc(x.note)}</textarea></label>`}
-    <div class="row"><span class="grow"></span><button class="btn" data-act="sendClose">그만둘게요</button><button class="btn pri big" data-act="sendGo">${x.to.length?x.to.length+'명에게 보내기':'메일 없이 진행하기'}</button></div>
+    <div class="row"><span class="grow"></span>${x.alt?`<button class="btn" data-act="sendAlt">${esc(x.alt)}</button>`:'<button class="btn" data-act="sendClose">그만둘게요</button>'}<button class="btn pri big" data-act="sendGo">${x.goLabel?esc(x.goLabel)+' · ':''}${x.to.length?x.to.length+'명에게 보내기':'메일 없이 진행하기'}</button></div>
   </div></div>`;
 }
 // --- 증빙 (광고 시작·종료 확인, 감수 완료) ---
@@ -530,30 +551,98 @@ function tableView(evs){
   </tbody></table></div>`;
 }
 
-// --- 일정 ---
-function timelineView(){
-  if(!S.tlStart){ const t=today(); S.tlStart=addD(t, -((t.getDay()+6)%7) - 7); }
-  const N=56, start=S.tlStart, end=addD(start,N);
-  const pct = d => Math.max(0,Math.min(100,(diff(day(d),start))/N*100));
-  const rows=(S.data.events||[]).filter(e=>e.status!=='취소' && e.start_at && day(e.end_at)>=start && day(e.due_register||e.start_at)<=end).sort((a,b)=>pd(a.start_at)-pd(b.start_at));
-  const ms=[['due_register','등록','이커머스'],['due_plan_upload','기획안','마케팅'],['due_plan_agree','합의','이커머스'],['due_draft','시안','디자인'],['due_final','최종','마케팅']];
-  const weeks=[...Array(8)].map((_,i)=>{const d=addD(start,7*i); return `<span class="muted small" style="position:absolute;left:${pct(d)}%;top:0;bottom:0;border-left:1px solid var(--line);padding-left:6px">${d.getMonth()+1}/${d.getDate()}</span>`;}).join('');
-  const tp=pct(today());
-  return `<div class="row"><h1>일정</h1><span class="muted">광고 시작일에서 거꾸로 계산한 단계별 마감</span><span class="grow"></span>
-    <button class="btn" data-act="tl" data-d="-28" aria-label="이전 4주">◀</button><b>${md(fd(start))} ~ ${md(fd(addD(end,-1)))}</b><button class="btn" data-act="tl" data-d="28" aria-label="다음 4주">▶</button><button class="btn" data-act="tl" data-d="0">오늘</button></div>
-  <div class="card tblwrap"><div style="min-width:820px">
-    <div style="display:flex;height:34px"><div style="flex:0 0 240px"></div><div class="tl-track">${weeks}</div></div>
-    <div style="position:relative">
-      ${tp>0&&tp<100?`<span style="position:absolute;left:calc(240px + (100% - 240px) * ${tp/100});top:0;bottom:0;border-left:2px dashed #E5372A;z-index:1" aria-hidden="true"></span>`:''}
-      ${rows.map(ev=>{ const st=ev._stage; const s=day(ev.start_at), e=addD(day(ev.end_at),1);
-        const bar=`<span title="행사 기간" style="position:absolute;left:${pct(s)}%;width:${Math.max(pct(e)-pct(s),1.2)}%;top:16px;height:20px;border-radius:6px;background:#16181D;opacity:.85"></span>`;
-        const dots=ms.filter(m=>ev[m[0]] && day(ev[m[0]])>=start && day(ev[m[0]])<end).map(m=>{ const late = st && st.due===ev[m[0]] && level(st.due)==='r'; const c=TEAM_COLOR[m[2]];
-          return `<span title="${m[1]} 마감 ${md(ev[m[0]])} · ${m[2]}" style="position:absolute;left:${pct(ev[m[0]])}%;top:4px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px"><span style="width:13px;height:13px;border-radius:50%;background:${c};border:2px solid ${late?'#E5372A':'#fff'};box-shadow:0 0 0 1px ${c}"></span><span style="font-size:12px;font-weight:700;color:${c}">${m[1]}</span></span>`;}).join('');
-        return `<div style="display:flex;border-top:1px solid var(--line2);min-height:60px">
-          <button data-act="open" data-id="${esc(ev.event_id)}" style="flex:0 0 240px;padding:8px 12px;text-align:left;background:none;border:0"><div style="font-weight:700;font-size:14px">${esc(ev.event_name)}</div><div class="muted small">${esc(ev.channel)}${st?' · '+esc(st.stage):''} ${st&&level(st.due)==='r'?'<span class="chip r">지남</span>':''}</div></button>
-          <div class="tl-track">${bar}${dots}</div></div>`; }).join('') || '<p class="muted" style="padding:16px">이 기간에는 행사가 없어요. ◀ ▶로 다른 주를 볼 수 있어요</p>'}
-    </div></div></div>
-  <div class="row muted small" style="gap:16px"><span><span style="display:inline-block;width:24px;height:10px;border-radius:4px;background:#16181D;vertical-align:middle"></span> 행사 기간</span><span>● 단계 마감 (색 = 담당 팀)</span><span style="color:#A3180D">┆ 오늘</span></div>`;
+// --- 통합 캘린더 ---
+const MS=[['due_plan_upload','기획안 업로드','마케팅',1],['due_plan_agree','기획안 합의','이커머스',2],['due_draft','시안','디자인',3],['due_final','최종 소재','마케팅',4]];
+const SCH_K={'다른 업무':0,'휴가':1,'외부':2};
+function teamOfName(n){ const R=S.data.settings.roster||{}; return Object.keys(R).find(t=>(R[t]||[]).indexOf(n)>=0)||''; }
+function calWho(){ return S.cal.who==='me' ? S.me.name : S.cal.who; }
+function whoOk(it){ const w=calWho(); if(w==='all') return true; return it.name===w || (!it.name && it.team===teamOfName(w)); }
+function involved(e){ const w=calWho(); if(w==='all') return true; const d=designOf(e.event_id)||{}; if([e.ecom_owner,e.mkt_owner,d.designer].indexOf(w)>=0) return true; const t=teamOfName(w); return !!(e._stage && teamsOf(e._stage).some(x=>x===t && !nameFor(e,x))); }
+function calItems(k, all){
+  const out=[];
+  (S.data.events||[]).filter(e=>e.status!=='취소').forEach(e=>{
+    const st=e._stage; const si=STEPS.findIndex(x=>x[2].indexOf(e.status)>=0);
+    if(st && st.due && fd(day(st.due))===k) teamsOf(st).forEach(t=>out.push({kind:'due',team:t,name:nameFor(e,t),ev:e,label:st.stage,now:1}));
+    MS.forEach(m=>{ if(m[3]>si && si>=0 && e[m[0]] && fd(day(e[m[0]]))===k) out.push({kind:'ms',team:m[2],name:nameFor(e,m[2]),ev:e,label:m[1]+' 마감 예정'}); });
+    if(e.ad_start_at && fd(day(e.ad_start_at))===k && e.status!=='종료') out.push({kind:'ad',team:'마케팅',name:nameFor(e,'마케팅'),ev:e,label:'광고 시작'});
+    if(e.start_at && fd(day(e.start_at))===k) out.push({kind:'start',team:'이커머스',name:nameFor(e,'이커머스'),ev:e,label:'행사 시작'});
+    const d=designOf(e.event_id);
+    if(d && d.status!=='완료'){ if(d.promise_draft===k) out.push({kind:'promise',team:'디자인',name:d.designer||'',ev:e,label:'시안 약속일'}); if(d.promise_final===k && d.promise_final!==d.promise_draft) out.push({kind:'promise',team:'디자인',name:d.designer||'',ev:e,label:'최종 약속일'}); }
+  });
+  const l=all?out:out.filter(whoOk);
+  return l.sort((a,b)=>(b.now||0)-(a.now||0) || ((b.name===S.me.name)-(a.name===S.me.name)));
+}
+function ciBtn(it){ const mine=it.now && it.name===S.me.name || (it.now && !it.name && it.team===S.me.team);
+  return `<button class="ci${it.now?' now':''}${mine?' mine':''}${it.kind==='ms'?' ms':''}" data-act="open" data-id="${esc(it.ev.event_id)}" style="border-left-color:${TEAM_COLOR[it.team]||'#AEB5C0'}" title="${esc(it.team+(it.name?' '+it.name:'')+' · '+it.label+' · '+it.ev.event_name)}">${it.kind==='ad'?'<span class="live" aria-hidden="true" style="margin-right:4px"></span>':''}${esc(it.label)} · ${esc(it.ev.event_name)}</button>`; }
+function schOf(n,k,slot){ return (S.data.schedule||[]).find(r=>r.designer===n && r.date===k && r.slot===slot); }
+function schLabel(r){ if(!r) return ''; const own = S.me.team==='디자인'||S.me.team==='마케팅'; const base = r.type==='다른 업무'?'다른 디자인 업무':(r.type==='외부'?'외부 일정':'휴가'); return own && r.title ? r.title : base; }
+function canEditSch(n){ return (S.me.team==='디자인' && S.me.name===n) || S.me.team==='마케팅'; }
+function calendarView(){
+  if(!S.cal){ const t=today(); S.cal={mode:'week', start:addD(t,-((t.getDay()+6)%7)), who:'me', sel:fd(t), schSel:[]}; }
+  const C=S.cal, R=S.data.settings.roster||{}, W='일월화수목금토';
+  const names=['이커머스','마케팅','디자인'].map(t=>`<optgroup label="${t}">${(R[t]||[]).map(n=>`<option value="${esc(n)}" ${C.who===n?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+  let title, body;
+  if(C.mode==='week'){ const e=addD(C.start,6); title=`${C.start.getMonth()+1}/${C.start.getDate()} ~ ${e.getMonth()+1}/${e.getDate()}`; body=weekView(); }
+  else { const m=C.mon||(C.mon=new Date(today().getFullYear(),today().getMonth(),1)); title=`${m.getFullYear()}년 ${m.getMonth()+1}월`; body=monthView(m); }
+  return `<div class="row"><h1>캘린더</h1>${info('행사 기간, 단계 마감(색 = 담당 팀), 광고 시작, 디자이너 일정을 한 화면에 모았어요. 날짜를 누르면 오른쪽에 그날 할 일이 나와요. 굵은 항목 = 지금 단계 마감, 흐린 항목 = 앞으로 올 마감이에요.','캘린더 설명')}<span class="grow"></span>
+    <label class="row small" style="gap:6px">누구 일정<select id="calWho" style="width:auto;min-height:42px;padding:6px 10px"><option value="me" ${C.who==='me'?'selected':''}>나 (${esc(S.me.name)})</option><option value="all" ${C.who==='all'?'selected':''}>모두</option>${names}</select></label>
+    <div class="seg"><button class="btn${C.mode==='week'?' pri':''}" data-act="calMode" data-m="week">주간</button><button class="btn${C.mode==='month'?' pri':''}" data-act="calMode" data-m="month">월간</button></div></div>
+  <div class="row"><button class="btn" data-act="calNav" data-d="-1" aria-label="이전">◀</button><b style="font-size:17px;min-width:150px;text-align:center">${title}</b><button class="btn" data-act="calNav" data-d="1" aria-label="다음">▶</button><button class="btn" data-act="calNav" data-d="0">오늘</button>
+    <span class="grow"></span><span class="row muted small" style="gap:10px">${['이커머스','마케팅','디자인'].map(x=>`<span><span class="dot" style="background:${TEAM_COLOR[x]}"></span> ${x}</span>`).join('')}<span><span class="live" style="vertical-align:0"></span> 광고</span></span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <div class="card" style="flex:999 1 640px;min-width:0;padding:10px;overflow-x:auto">${body}</div>
+    <aside class="card" style="flex:1 1 280px;max-width:380px;min-width:0;padding:16px;display:flex;flex-direction:column;gap:10px;position:sticky;top:16px">${dayPanel(C.sel)}</aside>
+  </div>`;
+}
+function weekView(){
+  const C=S.cal, W='일월화수목금토', t=fd(today());
+  const days=[...Array(7)].map((_,i)=>addD(C.start,i)), ks=days.map(fd);
+  const head=`<div class="wl"></div>`+days.map((d,i)=>`<div style="padding:3px"><button class="wkh${ks[i]===t?' today':''}${isOff(d)?' off':''}${C.sel===ks[i]?' sel':''}" data-act="calDay" data-d="${ks[i]}"><span>${W[d.getDay()]}${ks[i]===t?' · 오늘':''}</span><b>${d.getMonth()+1}/${d.getDate()}</b></button></div>`).join('');
+  const evs=(S.data.events||[]).filter(e=>e.status!=='취소' && e.start_at && e.end_at && day(e.end_at)>=days[0] && day(e.start_at)<=days[6] && involved(e)).sort((a,b)=>pd(a.start_at)-pd(b.start_at));
+  const bars=evs.map(e=>{ const si=Math.max(0,diff(day(e.start_at),days[0])), ei=Math.min(6,diff(day(e.end_at),days[0])); const on=adInfo(e).live.length;
+    return `<button class="bar${on?' on':''}${e.status==='종료'?' end':''}" data-act="open" data-id="${esc(e.event_id)}" style="grid-column:${2+si}/${3+ei}" title="${esc(e.event_name+' · '+md(e.start_at)+'~'+md(e.end_at))}">${on?'● 광고 ON · ':''}${esc(e.event_name)} <span style="font-weight:400;opacity:.85">${esc(e.channel)}</span></button>`; }).join('');
+  const items=`<div class="wl">마감·광고</div>`+ks.map(k=>{ const l=calItems(k); return `<div style="min-height:80px">${l.slice(0,6).map(ciBtn).join('')}${l.length>6?`<button class="ci" data-act="calDay" data-d="${k}">+ ${l.length-6}개 더 보기</button>`:''}</div>`; }).join('');
+  const R=S.data.settings.roster||{}; const ds=R['디자인']||[];
+  const sel=C.schSel||[];
+  const schRows=ds.map(n=>['오전','오후'].map(slot=>`<div class="wl" style="color:${TEAM_TEXT['디자인']}">${slot==='오전'?esc(n):''} ${slot}</div>`+ks.map(k=>{ const r=schOf(n,k,slot); const key=n+'|'+k+'|'+slot; const ed=canEditSch(n);
+      return `<div class="sc${ed?' ed':''}${sel.indexOf(key)>=0?' sel':''}" ${ed?`data-act="schCell" data-k="${esc(key)}" role="button" tabindex="0" aria-pressed="${sel.indexOf(key)>=0}" aria-label="${esc(n+' '+k+' '+slot+(r?' '+schLabel(r):' 비어 있음'))}"`:''}>${r?`<span class="sb k${SCH_K[r.type]||0}" title="${esc(schLabel(r))}">${esc(schLabel(r))}</span>`:''}</div>`; }).join('')).join('')).join('');
+  const editBar = sel.length ? `<div style="grid-column:1/-1;border-left:0;background:var(--brandbg);padding:10px" class="row"><b>${sel.length}칸 골랐어요</b>
+      <select id="schType" style="width:auto;min-height:40px;padding:4px 10px">${['다른 업무','휴가','외부'].map(x=>`<option>${x}</option>`).join('')}</select>
+      <input id="schTitle" placeholder="메모 (디자인·마케팅만 보여요)" style="flex:1 1 180px;min-height:40px">
+      <button class="btn pri" data-act="schSave">저장</button><button class="btn" data-act="schClear">칸 비우기</button><button class="btn" data-act="schCancel">선택 취소</button></div>` : '';
+  const schHead = ds.length ? `<div style="grid-column:1/-1;border-left:0;padding:10px 6px 4px" class="row"><b style="color:${TEAM_TEXT['디자인']}">디자이너 일정</b>${info(S.me.team==='디자인'?'내 칸을 눌러 여러 칸을 고른 뒤 종류(다른 업무·휴가·외부)를 저장하세요. 다른 팀에는 메모 없이 "다른 디자인 업무"로만 보여요. 디자인 요청을 보낼 때 이 일정으로 겹침을 확인해요.':'디자이너가 직접 적은 일정이에요. 디자인 요청을 보낼 때 이 일정과 겹치면 미리 알려드려요.','디자이너 일정 설명')}${S.me.team==='디자인'?'<span class="muted small">내 칸을 눌러 고르세요</span>':''}</div>${editBar}` : '';
+  return `<div class="wk">${head}${evs.length?`<div class="wkbars"><div class="wl" style="grid-row:1/span ${evs.length};grid-column:1">행사 기간</div>${bars}</div>`:'<div class="wl">행사 기간</div><div style="grid-column:2/-1" class="muted small">이 주에는 행사가 없어요</div>'}${items}${schHead}${schRows}</div>`;
+}
+function monthView(m){
+  const C=S.cal, W='월화수목금토일', t=fd(today());
+  const st=addD(m,-((m.getDay()+6)%7));
+  const cells=[...Array(42)].map((_,i)=>{ const d=addD(st,i), k=fd(d); const l=calItems(k);
+    const busy=(S.data.schedule||[]).filter(r=>r.date===k).length;
+    const starts=(S.data.events||[]).filter(e=>e.status!=='취소' && e.start_at && fd(day(e.start_at))===k && involved(e));
+    return `<button class="mc${d.getMonth()!==m.getMonth()?' out':''}${k===t?' today':''}${C.sel===k?' sel':''}${isOff(d)?' off':''}" data-act="calDay" data-d="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 할 일 ${l.length}개"><span class="md">${d.getDate()}</span>
+      ${l.slice(0,3).map(it=>`<span style="display:block;border-left:3px solid ${TEAM_COLOR[it.team]};padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${it.now?'font-weight:700':'opacity:.7'}">${esc(it.label)} · ${esc(it.ev.event_name)}</span>`).join('')}
+      ${l.length>3?`<span class="muted">+${l.length-3}개</span>`:''}${busy?`<span class="sb k0" style="font-size:11px;padding:1px 5px;align-self:flex-start">디자인 일정 ${busy}칸</span>`:''}</button>`; }).join('');
+  return `<div class="mo">${W.split('').map(x=>`<div class="muted small" style="text-align:center;font-weight:700">${x}</div>`).join('')}${cells}</div>`;
+}
+function dayPanel(k){
+  const d=day(k), W='일월화수목금토'; const l=calItems(k);
+  const mine=l.filter(it=>it.now && (it.name===S.me.name || (!it.name && it.team===S.me.team)));
+  const rest=l.filter(it=>mine.indexOf(it)<0);
+  const ds=(S.data.settings.roster||{})['디자인']||[];
+  const sch=ds.map(n=>{ const a=schOf(n,k,'오전'), b=schOf(n,k,'오후'); return `<div class="row small" style="gap:6px"><b style="color:${TEAM_TEXT['디자인']}">${esc(n)}</b><span>오전 ${a?esc(schLabel(a)):'<span class="muted">비어 있음</span>'}</span><span>· 오후 ${b?esc(schLabel(b)):'<span class="muted">비어 있음</span>'}</span></div>`; }).join('');
+  const row=it=>`<button data-act="open" data-id="${esc(it.ev.event_id)}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:none;border:0;border-left:3px solid ${TEAM_COLOR[it.team]};padding:4px 0 4px 10px;width:100%;${it.kind==='ms'?'opacity:.7':''}"><b>${esc(it.ev.event_name)}</b><span class="small">${esc(it.label)} · ${esc(it.team)}${it.name?' '+esc(it.name):' (담당자 미정)'}</span></button>`;
+  return `<div><span class="muted small">${S.cal.who==='all'?'모두':esc(calWho())+'님'} 일정</span><h2 style="font-size:19px">${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})${k===fd(today())?' · 오늘':''}</h2></div>
+    <div style="display:flex;flex-direction:column;gap:6px"><b class="small">${S.cal.who==='me'?'제가 할 일':'지금 할 일'} ${mine.length}</b>${mine.map(row).join('')||'<span class="muted small">이날 마감인 제 차례 일은 없어요</span>'}</div>
+    ${rest.length?`<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding-top:10px"><b class="small">그 밖의 일정 ${rest.length}</b>${rest.map(row).join('')}</div>`:''}
+    ${ds.length?`<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line2);padding-top:10px"><b class="small">디자이너</b>${sch}</div>`:''}`;
+}
+function designCap(ev){
+  const due=day(ev.due_draft); const need=(Number(S.data.settings.params.design_min_days)||3)*2;
+  const ds=(S.data.settings.roster||{})['디자인']||[]; const days=[]; let t=addD(today(),1);
+  while(due && t<=due){ if(!isOff(t)) days.push(fd(t)); t=addD(t,1); }
+  let best=null; ds.forEach(n=>{ const b=(S.data.schedule||[]).filter(r=>r.designer===n && days.indexOf(r.date)>=0); const free=days.length*2-b.length; if(!best||free>best.free) best={name:n,free,busy:b}; });
+  const others=(S.data.design||[]).filter(d=>d.event_id!==ev.event_id && ['대기','접수','수정중','시안제출'].indexOf(d.status)>=0);
+  return {need, days, best, others, tight: !best || best.free<need};
 }
 
 // --- 행사 룸 ---
@@ -853,13 +942,30 @@ function uploadPanel(ev,kind,lv){
     <div class="row"><button class="btn pri big" data-act="upload">${S.pending.length}장을 v${lv+1}로 올리기</button><button class="btn" data-act="clearPend">비우기</button></div>`:''}
   </section>`;
 }
+function designNego(d){
+  if(d.status==='완료') return '';
+  const box=(c,h)=>`<div style="border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;${c}">${h}</div>`;
+  const cal='<button class="btn" data-act="go" data-v="timeline">캘린더에서 디자이너 일정 보기</button>';
+  if(d.tight==='Y' && !d.promise_draft){
+    return S.me.team==='디자인' ? box('background:#FEF3F2;border:2px solid #E5372A',`<b style="color:#A3180D;flex-basis:100%">일정이 겹치는 요청이 왔어요. 가능한 날짜를 알려주세요</b><span class="small">아래에 시안·최종 가능일을 적으면 마케팅팀이 괜찮은지 확인해요.</span>`)
+      : box('background:#FFFAEB;border:1px solid #F7C56B',`<span><b>디자이너 일정이 겹치는 걸 알고 요청했어요.</b> 디자이너가 가능한 날짜를 알려줄 거예요.</span>${cal}`);
+  }
+  if(d.conflict==='Y' && d.promise_ok!=='Y'){
+    const who=esc(d.designer||'디자이너');
+    if(d.promise_ok==='N') return box('background:#FFFAEB;border:1px solid #F7C56B',`<b style="flex-basis:100%">마케팅이 날짜를 다시 협의하고 싶어해요</b><span class="small">${S.me.team==='디자인'?'메일로 받은 내용을 보고 날짜를 다시 적어주세요.':'디자이너가 새 날짜를 적으면 다시 알려드려요.'}</span>`);
+    if(S.me.team==='마케팅') return box('background:#FEF3F2;border:2px solid #E5372A',`<span style="flex-basis:100%"><b>${who}님이 날짜를 제안했어요. 괜찮으신가요?</b></span><span class="small">제안: 시안 <b>${md(d.promise_draft)}</b>${d.promise_final?' · 최종 <b>'+md(d.promise_final)+'</b>':''} / 필요한 날: 시안 ${md(d.due_draft)} · 최종 ${md(d.due_final)}</span><span class="grow"></span><button class="btn" data-act="designAgain" data-id="${esc(d.req_id)}">다시 협의할게요</button><button class="btn pri" data-act="designOk" data-id="${esc(d.req_id)}">좋아요, 이 날짜로</button>`);
+    return box('background:#FFFAEB;border:1px solid #F7C56B',`<span><b>필요한 날보다 늦은 날짜를 제안했어요.</b> 마케팅팀이 확인하고 있어요.</span>`);
+  }
+  return '';
+}
 function designPanel(ev){
   const d=designOf(ev.event_id); if(!d) return '';
   const canD = S.me.team==='디자인'||S.me.team==='마케팅';
   return `<section class="card sec">
-    <div class="sechead">${teamTag('디자인')}<h2>디자인 요청</h2><span class="chip n">${esc(d.status)}</span>${d.conflict==='Y'?'<span class="chip r">일정 충돌</span>':''}<span class="grow"></span><span class="muted small">담당 ${esc(d.designer||'미지정')}</span></div>
+    <div class="sechead">${teamTag('디자인')}<h2>디자인 요청</h2><span class="chip n">${esc(d.status)}</span>${d.conflict==='Y'&&d.status!=='완료'?(d.promise_ok==='Y'?'<span class="chip ok">제안 날짜로 진행해요</span>':'<span class="chip r">필요한 날보다 늦어요</span>'):''}${d.tight==='Y'&&d.status!=='완료'?'<span class="chip y">겹침 알고 요청</span>':''}<span class="grow"></span><span class="muted small">담당 ${esc(d.designer||'미지정')}</span></div>
     <div class="g2"><div><div class="muted small">필요한 날짜</div><div>시안 <b>${md(d.due_draft)}</b> · 최종 <b>${md(d.due_final)}</b>${d.pokemon_review==='Y'?' <span class="chip y">감수 포함</span>':''}</div></div>
       <div><div class="muted small">디자인팀 약속</div><div>시안 <b>${d.promise_draft?md(d.promise_draft):'—'}</b> · 최종 <b>${d.promise_final?md(d.promise_final):'—'}</b></div></div></div>
+    ${designNego(d)}
     <details><summary style="cursor:pointer;font-weight:700">브리프 보기</summary><div style="white-space:pre-line;margin-top:8px;font-size:14px;background:#F4F5F7;border-radius:8px;padding:12px">${esc(d.brief)}</div></details>
     ${canD && d.status!=='완료'?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 160px">시안 가능일<input type="date" id="pDraft" value="${esc(d.promise_draft||'')}"></label><label class="f" style="flex:1 1 160px">최종 가능일<input type="date" id="pFinal" value="${esc(d.promise_final||'')}"></label><button class="btn pri" data-act="savePromise" data-id="${esc(d.req_id)}" style="min-height:46px">${d.status==='대기'?'접수하고 날짜 저장':'날짜 저장'}</button></div>`:''}
   </section>`;
@@ -874,11 +980,19 @@ function approvalBar(ev,kind,lv){
   const open=rootsOf(ev.event_id,kind,lv).filter(r=>CLOSED.indexOf(r.status)<0).length;
   const T=S.me.team, ball=ev.ball||'';
   const openMsg = open ? `<span style="color:#A3180D;font-weight:700">끝나지 않은 의견 ${open}건</span>` : '';
-  let title='', chips='', btns='';
+  let title='', chips='', btns='', say='', done=false;
+  const nm=t=>{ const n=nameFor(ev,t); return n?n+'님':t+'팀'; };
+  const flow=(labels,idx)=>labels.map((l,i)=>i<idx?`<span class="chip ok">✓ ${l}</span>`:(i===idx?`<span class="chip blk">지금 · ${l}</span>`:`<span class="chip n" style="opacity:.75">${l}</span>`)).join(' <span class="muted" aria-hidden="true">→</span> ');
+  const when=(st,t)=>{ const a=approval(ev.event_id,st,lv,t); return a?` (${md(a.at)} · ${esc(a.by_name||t)})`:''; };
   if(kind==='기획안'){
     title='기획안 합의'+tip('기획안 합의','마케팅이 올린 기획안을 이커머스가 보고 승인하면 합의 완료예요. 그다음 디자인팀으로 넘어가요.');
     const ok=approvedBy(ev.event_id,'기획안',lv,'이커머스');
-    chips = ok ? '<span class="chip ok">이커머스 승인 · 합의 완료</span>' : (ball==='이커머스' ? '<span class="chip y">이커머스 검토 중</span>' : '<span class="chip n">마케팅 작성·수정 중</span>');
+    const idx = ok ? 2 : (ball==='이커머스' ? 1 : 0);
+    chips = flow(['마케팅 작성·수정','이커머스 검토·승인'], idx);
+    done = ok;
+    say = ok ? `<b style="color:#05603A">✓ 기획안 합의가 끝났어요${when('기획안','이커머스')}.</b> 이 기획안으로 디자인팀이 시안을 만들어요. 여기서 더 확인할 건 없어요.`
+      : idx===1 ? `<b>${nm('이커머스')}이 기획안을 보고 의견을 남기거나 승인할 차례예요.</b> 승인하면 디자인팀으로 넘어가요.`
+      : `<b>${nm('마케팅')}이 기획안을 쓰거나 의견을 반영하는 중이에요.</b> 다 되면 [이커머스에 확인 요청]을 눌러요.`;
     if(ev.status==='기획안작성'){
       if(T==='마케팅' && ball!=='이커머스') btns = hbtn('planReview','이커머스에 확인 요청',{pri:1,ask:'이커머스에 남길 메모 (선택, 비워도 됨)',done:'이커머스에 확인 요청을 보냈어요'});
       if(T==='마케팅' && ball==='이커머스') btns = `<span class="muted">${esc(nameFor(ev,'이커머스')||'이커머스팀')}님이 보고 계세요. 의견이나 승인이 오면 알려드릴게요</span>`;
@@ -888,7 +1002,14 @@ function approvalBar(ev,kind,lv){
   } else {
     title='시안 확인'+tip('표기 확인','시안에 적힌 가격·할인율·증정 조건이 실제 행사와 맞는지 이커머스가 확인하는 단계예요.');
     const label=approvedBy(ev.event_id,'표기확인',lv,'이커머스'), fin=approvedBy(ev.event_id,'최종확정',lv,'마케팅');
-    chips = [`<span class="chip ${ball==='디자인'&&!fin?'y':'n'}">디자인 작업</span>`,`<span class="chip ${ball==='마케팅'&&!label?'y':'n'}">마케팅 검토</span>`,`<span class="chip ${label?'ok':(ball==='이커머스'?'y':'n')}">이커머스 표기 확인${label?' 완료':''}</span>`,`<span class="chip ${fin?'ok':(label&&ball==='마케팅'?'y':'n')}">마케팅 최종 확정${fin?' 완료':''}</span>`].join(' → ');
+    const idx = fin ? 4 : label ? 3 : ball==='이커머스' ? 2 : ball==='마케팅' ? 1 : 0;
+    chips = flow(['디자인 작업','마케팅 검토','이커머스 가격·혜택 확인','마케팅 최종 확정'], idx);
+    done = fin;
+    say = [`<b>${nm('디자인')}이 시안을 만들거나 고치는 중이에요.</b> 다 되면 [마케팅에 확인 요청]을 눌러요.`,
+      `<b>${nm('마케팅')}이 시안을 검토할 차례예요.</b> 고칠 게 있으면 [디자인에 수정 요청], 괜찮으면 [이커머스에 표기 확인 요청]을 눌러요.`,
+      `<b>${nm('이커머스')}이 시안에 적힌 가격·할인율·증정 조건이 실제 행사와 맞는지 확인할 차례예요.</b>`,
+      `<b>가격·혜택 확인이 끝났어요${when('표기확인','이커머스')}.</b> ${nm('마케팅')}이 [최종 확정]을 누르면 이 시안으로 광고를 집행해요.`,
+      `<b style="color:#05603A">✓ 시안 v${lv}이 최종 확정됐어요${when('최종확정','마케팅')}.</b> 이 시안이 광고에 쓰여요. 여기서 더 확인할 건 없어요.`][idx];
     if(ev.status==='시안검토'){
       if((T==='디자인'||T==='마케팅') && ball==='디자인') btns = hbtn('draftReview','마케팅에 확인 요청',{pri:T==='디자인',ask:'마케팅에 남길 메모 (선택)',done:'마케팅에 확인 요청을 보냈어요'});
       if(T==='마케팅' && ball==='마케팅'){
@@ -898,8 +1019,9 @@ function approvalBar(ev,kind,lv){
       if(T==='이커머스' && ball==='이커머스') btns = abtn('표기확인','수정요청','표기 수정 요청 (마케팅에게)') + abtn('표기확인','승인','가격·혜택 표기 확인 완료',true,open>0);
     }
   }
-  return `<div class="card sec" style="border:2px solid var(--ink)">
-    <div class="row"><h3>${kind} v${lv} ${title}</h3>${chips}</div>
+  return `<div class="card sec" style="border:2px solid ${done?'#12B76A':'var(--ink)'};${done?'background:#F6FEF9':''}">
+    <div class="row"><h3>${kind} v${lv} ${title}</h3><span class="row" style="gap:6px">${chips}</span></div>
+    <div style="font-size:15px">${say}</div>
     ${btns?`<div class="row">${openMsg}${open&&btns.indexOf('disabled')>=0?'<span class="muted small">— 의견을 모두 확인 완료·협의 완료하면 넘어갈 수 있어요</span>':''}<span class="grow"></span>${btns}</div>`:''}
   </div>`;
 }
@@ -983,7 +1105,7 @@ document.addEventListener('paste', e=>{ const items=e.clipboardData && e.clipboa
 document.addEventListener('dragover', e=>{ const d=e.target.closest&&e.target.closest('.drop'); if(d){ e.preventDefault(); d.classList.add('over'); } });
 document.addEventListener('dragleave', e=>{ const d=e.target.closest&&e.target.closest('.drop'); if(d) d.classList.remove('over'); });
 document.addEventListener('drop', e=>{ const d=e.target.closest&&e.target.closest('.drop'); if(d){ e.preventDefault(); addImageFiles(e.dataTransfer.files); } });
-document.addEventListener('keydown', e=>{ if(e.key!=='Escape') return; if(document.querySelector('.tipw.open')){ document.querySelectorAll('.tipw.open').forEach(x=>x.classList.remove('open')); return; } if(S.zoom){ S.zoom=null; } else if(S.proof){ S.proof=null; } else if(S.send){ S.send=null; } else if(S.cancel){ S.cancel=null; } else if(S.del){ S.del=null; } else return; render(); });
+document.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target.dataset && e.target.dataset.act==='schCell'){ e.preventDefault(); e.target.click(); return; } if(e.key!=='Escape') return; if(document.querySelector('.tipw.open')){ document.querySelectorAll('.tipw.open').forEach(x=>x.classList.remove('open')); return; } if(S.zoom){ S.zoom=null; } else if(S.proof){ S.proof=null; } else if(S.send){ S.send=null; } else if(S.cancel){ S.cancel=null; } else if(S.del){ S.del=null; } else return; render(); });
 document.getElementById('filePick').addEventListener('change', e=>{ addImageFiles(e.target.files); e.target.value=''; });
 
 function logView(ev){
@@ -992,7 +1114,66 @@ function logView(ev){
   return `<div class="card tblwrap"><table><thead><tr><th>일시</th><th>누가</th><th>항목</th><th>이전</th><th>변경</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.at)}</td><td>${esc(r.team)}</td><td>${esc(r.field)}</td><td class="muted">${esc(r.old)}</td><td>${esc(r.new)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">기록 없음</td></tr>'}</tbody></table></div>`;
 }
 async function loadLog(id){ try{ const j=await api('getLog',{record_id:id}); S.log={id,rows:j.rows}; render(); }catch(e){} }
-function soonView(v){ const t={budget:'예산',results:'결과',settings:'설정'}[v]||v; const step={budget:'5단계',results:'6단계',settings:'이후 단계'}[v]; return `<h1>${t}</h1><div class="card sec"><p class="muted" style="margin:0">${t} 화면은 곧 열릴 예정이에요 (${step}). ${v==='budget'?'급하면 시트 예산 탭에 "2026-12 / 전체 / 금액"을 넣으면 추천 광고비가 계산돼요.':''}${v==='settings'?'지금은 구글시트 설정 탭에서 관리해 주세요.':''}</p></div>`; }
+// --- 마케팅 예산 ---
+function ym(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function monthShare(e, m){ const s=day(e.start_at), en=day(e.end_at); if(!s||!en) return 0; const ms=new Date(+m.slice(0,4), +m.slice(5)-1, 1), me=new Date(ms.getFullYear(), ms.getMonth()+1, 0);
+  const a=s>ms?s:ms, b=en<me?en:me; if(b<a) return 0; return (diff(b,a)+1)/(diff(en,s)+1); }
+function budgetView(){
+  if(!S.bm) S.bm=ym(today());
+  const m=S.bm, canM=S.me.team==='마케팅';
+  const L=S.data.settings.lists, brands=['전체'].concat(L['브랜드']||[]);
+  const rows=(S.data.budgets||[]).filter(b=>b.month===m);
+  const pools=(S.data.budgetSummary||[]).filter(p=>p.month===m);
+  const tot=k=>pools.reduce((a,p)=>a+(Number(p[k])||0),0);
+  const budget=tot('budget'), locked=tot('locked'), rec=tot('recommended'), actual=tot('actual'), remain=budget-locked-rec;
+  const evs=(S.data.events||[]).filter(e=>['취소','임시저장'].indexOf(e.status)<0 && monthShare(e,m)>0).sort((a,b)=>pd(a.start_at)-pd(b.start_at));
+  const adsM=(S.data.ads||[]).filter(a=>{ const e=evById(a.event_id); const d=day(a.ad_start_at||(e&&(e.ad_start_at||e.start_at))); return e && e.status!=='취소' && d && ym(d)===m && a.status!=='미집행'; });
+  const media={}; adsM.forEach(a=>{ const x=media[a.media]=media[a.media]||{plan:0,actual:0,n:0,on:0}; x.plan+=Number(a.plan_amount)||0; x.actual+=Number(a.actual_amount)||0; x.n++; if(a.status==='집행중') x.on++; });
+  const pct=v=>budget>0?Math.max(0,Math.min(100,v/budget*100)):0;
+  const [Y,M]=m.split('-').map(Number);
+  const prev=ym(new Date(Y,M-2,1)), prevRows=(S.data.budgets||[]).filter(b=>b.month===prev);
+  const kpi=(t,v,c,sub)=>`<div class="kpi"><span>${t}</span><b style="color:${c||'var(--ink)'}">${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+  const warn=[]; pools.filter(p=>p.over).forEach(p=>warn.push(`${p.brand} 확정 금액이 월 예산보다 많아요`));
+  const soon=evs.filter(e=>e.budget_locked!=='Y' && e.ad_start_at && diff(day(e.ad_start_at),today())<=7 && day(e.end_at)>=today());
+  if(soon.length) warn.push(`광고 시작이 7일 안 남았는데 광고비가 확정 안 된 행사 ${soon.length}건`);
+  const noSpend=adsM.filter(a=>a.status==='종료' && (a.actual_amount===''||a.actual_amount==null));
+  if(noSpend.length) warn.push(`끝난 광고 중 실제 쓴 금액이 비어 있는 매체 ${noSpend.length}개`);
+  const budgetBox = `<section class="card sec">
+    <div class="sechead"><h2>${M}월 예산</h2>${info('"전체" 한 줄만 넣어도 돼요. 브랜드별로 나누고 싶으면 브랜드 줄에 넣으세요 — 그 브랜드 행사는 그 브랜드 예산 안에서만 나눠요. 추천 광고비 = (월 예산 − 이미 확정한 금액) × 행사 목표 매출 비중이에요.','월 예산 설명')}<span class="grow"></span>${canM&&!rows.length&&prevRows.length?`<button class="btn" data-act="bgCopy">${M===1?12:M-1}월 예산 그대로 가져오기</button>`:''}</div>
+    ${canM?`<div class="tblwrap"><table style="min-width:520px"><thead><tr><th>브랜드</th><th>월 예산 (원)</th><th>메모</th><th></th></tr></thead><tbody>
+      ${brands.map(b=>{ const r=rows.find(x=>(x.brand||'전체')===b); return `<tr><td><b>${esc(b)}</b></td><td><input id="bg-${esc(b)}" inputmode="numeric" data-money="1" value="${r?esc(won(r.budget)):''}" placeholder="${b==='전체'?'예: 30,000,000':'비워도 돼요'}" style="max-width:220px"></td><td><input id="bn-${esc(b)}" value="${r?esc(r.note||''):''}" placeholder="선택"></td><td>${r?`<button class="btn" data-act="bgDel" data-b="${esc(b)}" style="color:#A3180D">지우기</button>`:''}</td></tr>`; }).join('')}
+      </tbody></table></div><div class="row"><button class="btn pri" data-act="bgSave">${M}월 예산 저장</button><span class="hint">저장하면 이 달 행사들의 추천 광고비가 다시 계산돼요</span></div>`
+    : (rows.length?`<div class="row">${rows.map(r=>`<span class="chip n">${esc(r.brand||'전체')} ${won(r.budget)}원</span>`).join('')}</div>`:'<p class="muted" style="margin:0">아직 이 달 예산이 없어요. 마케팅팀이 넣어요.</p>')}
+  </section>`;
+  const sum = budget ? `<section class="card sec">
+    <div class="row" style="gap:10px">${kpi('월 예산',won(budget)+'원')}${kpi('확정한 광고비',won(locked)+'원','#004A98',Math.round(pct(locked))+'%')}${kpi('추천 (아직 미확정)',won(rec)+'원','#0077B3',Math.round(pct(rec))+'%')}${kpi('남은 예산',won(remain)+'원',remain<0?'#B42318':'#05603A',remain<0?'예산을 넘었어요':'')}${kpi('실제 쓴 돈',won(actual)+'원','var(--ink)',budget?Math.round(actual/budget*100)+'% 집행':'')}</div>
+    <div class="bgbar" role="img" aria-label="확정 ${Math.round(pct(locked))}%, 추천 ${Math.round(pct(rec))}%"><i style="width:${pct(locked)}%;background:#004A98"></i><i style="width:${pct(rec)}%;background:#7CC4EC"></i></div>
+    <div class="row small muted" style="gap:14px"><span><span class="dot" style="background:#004A98"></span> 확정</span><span><span class="dot" style="background:#7CC4EC"></span> 추천(미확정)</span><span><span class="dot" style="background:#ECEFF4;border:1px solid #C4CAD3"></span> 남음</span><span>실제 쓴 돈은 매체에 적은 금액의 합이에요</span></div>
+    ${pools.length>1?`<div class="tblwrap"><table><thead><tr><th>예산 묶음</th><th>예산</th><th>확정</th><th>추천</th><th>남음</th><th>실제 쓴 돈</th></tr></thead><tbody>${pools.map(p=>`<tr><td><b>${esc(p.brand)}</b></td><td>${won(p.budget)}</td><td>${won(p.locked)}</td><td>${won(p.recommended)}</td><td style="color:${p.remaining<0?'#B42318':'inherit'}">${won(p.remaining)}</td><td>${won(p.actual)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  </section>` : '';
+  const evTbl = `<section class="card sec">
+    <div class="sechead"><h2>${M}월 행사별 광고비 ${evs.length}건</h2>${info('이 달에 하루라도 걸친 행사예요. 두 달에 걸친 행사는 일수만큼 나눠서 각 달 예산에 넣어요. [확정]을 누르면 그 금액이 고정되고, 남은 예산만 다른 행사에 다시 나눠요.','행사별 광고비 설명')}</div>
+    ${evs.length?`<div class="tblwrap"><table style="min-width:980px"><thead><tr><th>행사</th><th>기간</th><th>목표 매출</th><th>추천</th><th>확정 광고비</th><th>매체 계획</th><th>실제 쓴 돈</th><th>광고</th></tr></thead><tbody>
+    ${evs.map(e=>{ const ads=(S.data.ads||[]).filter(a=>a.event_id===e.event_id && a.status!=='미집행'); const plan=ads.reduce((x,a)=>x+(Number(a.plan_amount)||0),0), act=ads.reduce((x,a)=>x+(Number(a.actual_amount)||0),0); const sh=monthShare(e,m);
+      const lockCell = e.budget_locked==='Y' ? `<b>${won(e.confirmed_budget)}</b> <span class="chip ok">확정</span>${canM?` <button class="btn" data-act="bgUnlock" data-id="${esc(e.event_id)}" style="min-height:32px;padding:2px 10px">해제</button>`:''}`
+        : (canM?`<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="lk-${esc(e.event_id)}" inputmode="numeric" data-money="1" value="${esc(won(e.rec_budget))}" placeholder="금액" style="width:130px;min-height:38px"><button class="btn pri" data-act="bgLock" data-id="${esc(e.event_id)}" style="min-height:38px">확정</button></span>`:'<span class="chip y">미확정</span>');
+      const over = e.budget_locked==='Y' && plan>Number(e.confirmed_budget||0);
+      return `<tr><td><a href="#" data-act="open" data-id="${esc(e.event_id)}" style="font-weight:700;text-decoration:none">${esc(e.event_name)}</a><div class="muted small">${esc(e.channel)} · ${esc(e.brand)}${sh<1?' · 이 달 '+Math.round(sh*100)+'%':''}</div></td>
+        <td class="small">${md(e.start_at)}~${md(e.end_at)}</td><td>${won(e.target_sales)||'<span class="muted">—</span>'}</td>
+        <td>${e.budget_locked==='Y'?'<span class="muted">—</span>':(won(e.rec_budget)||'<span class="muted">—</span>')}</td><td>${lockCell}</td>
+        <td>${plan?won(plan):'<span class="muted">—</span>'}${over?' <span class="chip r">확정보다 많아요</span>':''}</td><td>${act?won(act):'<span class="muted">—</span>'}</td><td>${adBadge(e)||'<span class="muted small">—</span>'}</td></tr>`; }).join('')}
+    </tbody></table></div>`:'<p class="muted" style="margin:0">이 달에 걸친 행사가 없어요.</p>'}
+  </section>`;
+  const mk=Object.keys(media);
+  const mTbl = `<section class="card sec"><div class="sechead"><h2>${M}월 매체별 합계</h2>${info('광고 시작일이 이 달인 매체만 모았어요 (미집행 제외).','매체별 합계 설명')}</div>
+    ${mk.length?`<div class="tblwrap"><table><thead><tr><th>매체</th><th>건수</th><th>계획</th><th>실제 쓴 돈</th><th>집행률</th><th></th></tr></thead><tbody>${mk.sort((a,b)=>media[b].plan-media[a].plan).map(k=>{ const x=media[k]; return `<tr><td><b>${esc(k)}</b></td><td>${x.n}</td><td>${won(x.plan)}</td><td>${won(x.actual)||'—'}</td><td>${x.plan?Math.round(x.actual/x.plan*100)+'%':'—'}</td><td>${x.on?`<span class="chip on"><span class="live"></span>광고 ON ${x.on}</span>`:''}</td></tr>`; }).join('')}
+      <tr style="font-weight:700"><td>합계</td><td>${adsM.length}</td><td>${won(mk.reduce((a,k)=>a+media[k].plan,0))}</td><td>${won(mk.reduce((a,k)=>a+media[k].actual,0))}</td><td></td><td></td></tr></tbody></table></div>`:'<p class="muted" style="margin:0">이 달에 시작하는 광고 매체가 없어요.</p>'}</section>`;
+  return `<div class="row"><h1>예산</h1>${info('월 예산을 넣으면 행사 목표 매출 비중대로 광고비를 추천해요. 확정한 금액은 고정되고, 남은 예산만 나머지 행사에 나눠요.','예산 설명')}<span class="grow"></span>
+    <button class="btn" data-act="bgNav" data-d="-1" aria-label="이전 달">◀</button><b style="font-size:17px;min-width:110px;text-align:center">${Y}년 ${M}월</b><button class="btn" data-act="bgNav" data-d="1" aria-label="다음 달">▶</button><button class="btn" data-act="bgNav" data-d="0">이번 달</button></div>
+  ${warn.length?`<div class="card" style="padding:12px 16px;border:2px solid #F7C56B;background:#FFFAEB;display:flex;flex-direction:column;gap:4px"><b>확인해 주세요</b>${warn.map(w=>`<span>· ${esc(w)}</span>`).join('')}</div>`:''}
+  ${sum}${budgetBox}${evTbl}${mTbl}`;
+}
+function soonView(v){ const t={budget:'예산',results:'결과',settings:'설정'}[v]||v; const step={budget:'5단계',results:'6단계',settings:'이후 단계'}[v]; return `<h1>${t}</h1><div class="card sec"><p class="muted" style="margin:0">${t} 화면은 곧 열릴 예정이에요 (${step}). ${v==='results'?'지금은 시트 결과_RAW 탭에 붙여넣어 주세요.':''}${v==='settings'?'지금은 구글시트 설정 탭에서 관리해 주세요.':''}</p></div>`; }
 
 // ===== 이벤트 =====
 function goEvent(id, tab){ S.showNotice=false; try{ history.replaceState(null,'','#'+id); }catch(e){} S.view='event'; S.eventId=id; const ev=evById(id); S.tab=tab||(ev&&ev.status==='임시저장'?'cond':'prog'); S.edit=(ev&&ev.status==='임시저장'&&S.me.team!=='디자인')?'ecom':''; S.draft=null; S.log=null; S.kind='기획안'; S.ver=0; S.page=1; S.pendingPin=null; S.selFb=''; S.pending=[]; S.adEdit='';
@@ -1016,7 +1197,7 @@ document.addEventListener('click', async e=>{
   const a=el.dataset.act;
   if(el.tagName==='A') e.preventDefault();
   if(a==='zoomClose' && el.classList.contains('modal') && e.target.closest('[data-stop]')) return;
-  const ASYNC=['delGo','setName','saveEv','lock','unlock','saveAd','delAd','upload','addPin','addGen','reply','fb','rebut','agree','noResp','savePromise','sendGo','proofGo','cancelGo','spend','adSetup','adUndo'];
+  const ASYNC=['bgSave','bgDel','bgCopy','bgLock','bgUnlock','schSave','schClear','designOk','designAgain','delGo','setName','saveEv','lock','unlock','saveAd','delAd','upload','addPin','addGen','reply','fb','rebut','agree','noResp','savePromise','sendGo','proofGo','cancelGo','spend','adSetup','adUndo'];
   if(el.tagName==='BUTTON' && ASYNC.indexOf(a)>=0){ if(el.dataset.busy) return; el.dataset.busy='1'; el.dataset.txt=el.innerHTML; setTimeout(()=>{ if(el.isConnected && el.dataset.busy){ el.disabled=true; el.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:-2px;border-color:rgba(0,0,0,.2);border-top-color:currentColor"></span> 조금만 기다려 주세요'; } },0); }
   try {
     if(a==='pickTeam'){ S.loginTeam=el.dataset.t; render(); }
@@ -1037,6 +1218,29 @@ document.addEventListener('click', async e=>{
     // 메일 받는 사람
     else if(a==='sendPick'){ const n=el.dataset.n, t=S.send.to, i=t.indexOf(n); if(i>=0) t.splice(i,1); else t.push(n); render(); }
     else if(a==='sendClose'){ S.send=null; render(); }
+    else if(a==='sendAlt'){ const x=S.send; S.send=null; if(x.altGo) x.altGo(); render(); window.scrollTo(0,0); }
+    // 캘린더
+    else if(a==='calMode'){ const C=S.cal; C.mode=el.dataset.m; const d=day(C.sel)||today(); if(C.mode==='week') C.start=addD(d,-((d.getDay()+6)%7)); else C.mon=new Date(d.getFullYear(),d.getMonth(),1); render(); }
+    else if(a==='calNav'){ const C=S.cal, n=+el.dataset.d; if(!n){ const t=today(); C.start=addD(t,-((t.getDay()+6)%7)); C.mon=new Date(t.getFullYear(),t.getMonth(),1); C.sel=fd(t); } else if(C.mode==='week'){ C.start=addD(C.start,7*n); C.sel=fd(C.start); } else { C.mon=new Date(C.mon.getFullYear(),C.mon.getMonth()+n,1); C.sel=fd(C.mon); } C.schSel=[]; render(); }
+    // 예산
+    else if(a==='bgNav'){ const n=+el.dataset.d; if(!n) S.bm=ym(today()); else { const [y,mm]=S.bm.split('-').map(Number); S.bm=ym(new Date(y,mm-1+n,1)); } render(); }
+    else if(a==='bgSave'){ const brands=['전체'].concat(S.data.settings.lists['브랜드']||[]); const rows=(S.data.budgets||[]).filter(b=>b.month===S.bm); let n=0;
+      for(const b of brands){ const el2=document.getElementById('bg-'+b); if(!el2) continue; const v=digits(el2.value), note=(document.getElementById('bn-'+b)||{}).value||''; const r=rows.find(x=>(x.brand||'전체')===b);
+        if(v && (!r || String(r.budget)!==v || String(r.note||'')!==note)){ await api('saveBudget',{month:S.bm,brand:b,budget:v,note}); n++; } }
+      toast(n?'예산을 저장했어요. 추천 광고비를 다시 계산했어요':'바뀐 게 없어요'); render(); }
+    else if(a==='bgDel'){ if(!confirmSafe(el.dataset.b+' 예산을 지울까요?')) return; await api('saveBudget',{month:S.bm,brand:el.dataset.b,delete:true}); toast('지웠어요'); render(); }
+    else if(a==='bgCopy'){ const [y,mm]=S.bm.split('-').map(Number); const prev=ym(new Date(y,mm-2,1)); for(const r of (S.data.budgets||[]).filter(b=>b.month===prev)) await api('saveBudget',{month:S.bm,brand:r.brand||'전체',budget:r.budget,note:r.note||''}); toast('지난달 예산을 가져왔어요. 금액을 고치려면 칸을 바꾸고 저장하세요'); render(); }
+    else if(a==='bgLock'){ const v=digits((document.getElementById('lk-'+el.dataset.id)||{}).value||''); if(!v){ toast('확정할 금액을 넣어주세요',true); return; } await api('lockBudget',{event_id:el.dataset.id,amount:v}); toast('광고비를 확정했어요. 남은 예산을 다른 행사에 다시 나눴어요'); render(); }
+    else if(a==='bgUnlock'){ await api('lockBudget',{event_id:el.dataset.id,unlock:true}); toast('확정을 풀었어요'); render(); }
+    else if(a==='calDay'){ S.cal.sel=el.dataset.d; render(); }
+    else if(a==='schCell'){ const k=el.dataset.k, l=S.cal.schSel, i=l.indexOf(k); if(i>=0) l.splice(i,1); else l.push(k); render(); }
+    else if(a==='schCancel'){ S.cal.schSel=[]; render(); }
+    else if(a==='schSave'||a==='schClear'){ const l=S.cal.schSel; const byD={}; l.forEach(k=>{ const p=k.split('|'); (byD[p[0]]=byD[p[0]]||[]).push({date:p[1],slot:p[2]}); });
+      const type=(document.getElementById('schType')||{}).value, title=(document.getElementById('schTitle')||{}).value||'';
+      for(const n of Object.keys(byD)) await api('saveSchedule',{designer:n,cells:byD[n],type,title,clear:a==='schClear'});
+      S.cal.schSel=[]; toast(a==='schClear'?'칸을 비웠어요':'일정을 저장했어요. 다른 팀에는 "다른 디자인 업무"로 보여요'); render(); }
+    else if(a==='designOk'){ await api('designAccept',{req_id:el.dataset.id,ok:true}); toast('제안한 날짜로 진행해요. 디자이너에게 알렸어요'); render(); }
+    else if(a==='designAgain'){ const note=prompt('어떻게 다시 맞추고 싶은지 적어주세요 (디자이너에게 메일이 가요)'); if(!note) return; await api('designAccept',{req_id:el.dataset.id,ok:false,note}); toast('다시 협의하자고 디자이너에게 알렸어요'); render(); }
     else if(a==='sendGo'){ const x=S.send; const nEl=document.getElementById('sendNote'); const note=nEl?nEl.value.trim():''; if(x.needNote&&!note){ toast('내용을 적어주세요',true); return; } await x.run(x.to.slice(), note); S.send=null; if(!x.selfToast) toast((x.done||'보냈어요')+(x.to.length?' · '+x.to.join(', ')+'님께 메일이 갔어요':' · 메일은 보내지 않았어요')); render(); }
     // 광고 집행 확인·증빙
     else if(a==='proofOpen'){ S.proof={mode:el.dataset.m, ad_id:el.dataset.id||'', event_id:S.eventId, images:[], note:'', amount:''}; render(); }
@@ -1056,7 +1260,7 @@ document.addEventListener('click', async e=>{
     else if(a==='cancelClose'){ S.cancel=null; render(); }
     else if(a==='cancelGo'){ const ev=evById(S.cancel.id); const r=document.getElementById('cancelReason').value.trim(); if(!r){ toast('취소 사유를 적어주세요',true); return; } const live=adInfo(ev).live.length; const off=document.getElementById('cancelAdsOff'); if(live && !(off&&off.checked)){ toast('광고를 끈 뒤 "광고를 모두 껐어요"에 체크해 주세요',true); return; } await api('saveEvent',{event_id:ev.event_id,expected_updated_at:ev.updated_at,patch:{status:'취소',cancel_reason:r},adsOff:!!live}); S.cancel=null; toast('행사를 취소했어요. 필터 → 취소된 행사 포함에서 다시 볼 수 있어요'); render(); }
     else if(a==='guideNav'){ S.showGuide=(S.showGuide||0)+(+el.dataset.d); render(); }
-    else if(a==='guideClose'){ lset('pa_guide_'+S.me.team,GUIDE_VER); S.showGuide=null; render(); }
+    else if(a==='guideClose'){ lset('pa_guide_'+S.me.team,GUIDE_VER[S.me.team]); S.showGuide=null; render(); }
     else if(a==='guideOpen'){ S.showGuide=0; render(); }
     else if(a==='more'){ const v=el.parentElement.querySelector('.v'); v.classList.toggle('clamp'); el.textContent=v.classList.contains('clamp')?'더보기':'접기'; }
     else if(a==='evMenu'){ S.menuId = S.menuId===el.dataset.id ? null : el.dataset.id; render(); }
@@ -1102,8 +1306,15 @@ document.addEventListener('click', async e=>{
     else if(a==='rebut'){ const r=prompt('반박 사유를 적어주세요 (상대가 보고 협의합니다)'); if(!r) return; await api('feedbackAction',{fb_id:el.dataset.id,act:'rebut',reason:r}); render(); }
     else if(a==='agree'||a==='noResp'){ const c=document.getElementById('cc-'+el.dataset.id).value; let note=''; if(c==='절충'){ note=prompt('어떻게 절충했는지 한 줄로 적어주세요')||''; if(!note) return; } await api('feedbackAction',{fb_id:el.dataset.id,act:a==='agree'?'agree':'closeNoResponse',conclusion:c,note}); toast('협의를 마무리했어요'); render(); }
     else if(a==='approve'){ const st=el.dataset.stage, dec=el.dataset.dec, id=S.eventId; const fix=dec==='수정요청';
-      openSend({title:el.dataset.label||'승인', team:APPROVE_TO[st+'|'+dec], needNote:fix, noteLabel:fix?'무엇을 고쳐야 하나요? (필수)':'함께 남길 메모 (선택)', done:fix?'수정 요청을 보냈어요':'승인했어요! 다음 단계로 넘어갔어요',
-        run:async(to,note)=>{ await api('approve',{event_id:id,stage:st,decision:dec,comment:note,to}); const ev=evById(id); if(ev && ev.status==='디자인작업') S.kind='시안'; }}); }
+      let warn='', tight=false, alt='', goLabel='';
+      if(st==='기획안' && dec==='승인'){ const ev=evById(id), c=designCap(ev); tight=c.tight;
+        warn=`<div style="border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;${tight?'background:#FEF3F2;border:2px solid #E5372A':'background:#F4F6FA'}">
+          ${tight?'<b style="color:#A3180D">일정이 겹쳐요. 부득이하게 요청한다면 디자이너와 협의가 필요해요!</b>':'<b>디자이너 일정 확인 ✓</b>'}
+          <span class="small">시안이 필요한 날: <b>${md(ev.due_draft)}</b> · 그때까지 작업할 수 있는 칸: <b>${c.best?c.best.free:0}칸</b> (반나절 기준, 보통 ${c.need}칸 필요)${c.best&&c.best.busy.length?` · ${esc(c.best.name)}님 다른 일정 ${c.best.busy.length}칸`:''}${c.others.length?` · 진행 중인 다른 디자인 요청 ${c.others.length}건`:''}</span>
+          ${tight?'<span class="small">그래도 요청하면 디자이너가 가능한 날짜를 알려주고, 마케팅팀이 괜찮은지 확인해요.</span>':''}</div>`;
+        if(tight){ alt='날짜 다시 볼게요'; goLabel='그래도 요청할게요'; } }
+      openSend({title:el.dataset.label||'승인', team:APPROVE_TO[st+'|'+dec], needNote:fix, warn, alt, goLabel, altGo:()=>{ const ev=evById(id); S.view='timeline'; S.cal=null; calendarView(); if(ev&&ev.due_draft){ S.cal.sel=fd(day(ev.due_draft)); const d=day(ev.due_draft); S.cal.start=addD(d,-((d.getDay()+6)%7)); } }, noteLabel:fix?'무엇을 고쳐야 하나요? (필수)':'함께 남길 메모 (선택)', done:fix?'수정 요청을 보냈어요':'승인했어요! 다음 단계로 넘어갔어요',
+        run:async(to,note)=>{ await api('approve',{event_id:id,stage:st,decision:dec,comment:note,to,tight:tight||undefined}); const ev=evById(id); if(ev && ev.status==='디자인작업') S.kind='시안'; }}); }
     else if(a==='savePromise'){ await api('updateDesign',{req_id:el.dataset.id,patch:{promise_draft:document.getElementById('pDraft').value,promise_final:document.getElementById('pFinal').value}}); toast('날짜를 저장했어요. 마케팅팀이 확인할 수 있어요'); render(); }
   } catch(err) { render(); }
   finally { if(el.isConnected && el.dataset.busy){ el.disabled=false; el.innerHTML=el.dataset.txt; delete el.dataset.busy; } }
@@ -1143,7 +1354,8 @@ document.addEventListener('input', e=>{
 });
 document.addEventListener('change', e=>{
   const t=e.target, id=t.id;
-  if(id==='fChannel'){ S.channel=t.value; render(); }
+  if(id==='calWho'){ S.cal.who=t.value; render(); }
+  else if(id==='fChannel'){ S.channel=t.value; render(); }
   else if(id==='fBrand'){ S.brand=t.value; render(); }
   else if(id==='fCancel'){ S.showCancel=t.checked; render(); }
   else if(t.dataset && (t.dataset.fd||t.dataset.ft) && S.draft){ syncDT(t); updateParts(); }
@@ -1175,7 +1387,7 @@ function openHash(){ if(HASH && S.data && evById(HASH) && !S.hashDone){ S.hashDo
   if(S.token){ try{ const j=await api('bootstrap',{}); S.me=j.data.me; openHash(); render(); } catch(e){ S.token=''; sset('pa_token',''); render(); } }
 })();
 // 5분마다 새로고침 (입력·작성 중이 아닐 때)
-setInterval(async()=>{ if(S.token && S.me && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && !S.send && !S.proof && !S.cancel && !S.del && !S.zoom && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ S.quiet=true; try{ await api('bootstrap',{}); render(); }catch(e){} S.quiet=false; } }, 180000);
+setInterval(async()=>{ if(S.token && S.me && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && !S.send && !S.proof && !S.cancel && !S.del && !S.zoom && !(S.cal&&S.cal.schSel&&S.cal.schSel.length) && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ S.quiet=true; try{ await api('bootstrap',{}); render(); }catch(e){} S.quiet=false; } }, 180000);
 </script>
 </body>
 </html>
