@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>행사 광고 통합관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#16181D;--muted:#5A6170;--line:#E3E6EB;--line2:#EEF0F3;--bg:#F5F6F8;--ec:#1F5BD8;--mk:#0E7A55;--ds:#7A3FCC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:14px}
+a{color:var(--ink)}a:hover{color:var(--ec)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:14px;color:var(--ink);border:1px solid #CDD2DA;border-radius:8px;padding:10px 12px;min-height:44px;width:100%;background:#fff}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ec);outline-offset:1px}
+input:disabled,select:disabled,textarea:disabled{background:#F5F6F8;color:#4A5160}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;line-height:1.4}
+.r{background:#FEE4E2;color:#B42318}.y{background:#FEF0C7;color:#93370D}.n{background:#EEF0F3;color:#4A5160}.ok{background:#DCFAE6;color:#067647}.blk{background:var(--ink);color:#fff}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px}
+.btn{font-size:13px;font-weight:700;border-radius:8px;padding:8px 14px;min-height:38px;border:1px solid #CDD2DA;background:#fff;color:var(--ink);white-space:nowrap}
+.btn:disabled{background:#CDD2DA;border-color:#CDD2DA;color:#4A5160;cursor:not-allowed}
+.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg{display:inline-flex;border:1px solid #CDD2DA;border-radius:8px;overflow:hidden}.seg .btn{border:0;border-radius:0}
+.lay{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 200px;max-width:232px;background:#fff;border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#3A404C;text-decoration:none;border:0;background:none;text-align:left;width:100%;font-size:14px}
+.nav.on{background:var(--ink);color:#fff;font-weight:700}
+.main{flex:999 1 640px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:24px}h2{margin:0;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1}
+.cols{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+.col{flex:0 0 200px;background:#EEF0F3;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ev{padding:12px 14px;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%;font-size:14px}
+.ev.dim{opacity:.55}.ev.lv-r{border:2px solid #F04438}.ev.lv-y{border:2px solid #F79009}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tblwrap{overflow-x:auto}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;min-width:0}
+.req{color:#B42318}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.g2,.g4{grid-template-columns:minmax(0,1fr)}.main{padding:20px 16px}.side{max-width:none}}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.steps li{flex:1 1 110px;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.steps li.done{background:#DCFAE6;color:#067647}.steps li.now{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line)}
+.tabs .btn{border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--muted)}
+.tabs .btn.on{border-bottom-color:var(--ink);color:var(--ink)}
+.pk{border:2px solid #F79009;background:#FFFAEB;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.radio{display:flex;align-items:center;gap:8px;border:1px solid #CDD2DA;border-radius:8px;padding:0 14px;min-height:44px;background:#fff;font-size:14px}
+.radio input{width:18px;min-height:0;margin:0}
+.toast{position:fixed;right:20px;bottom:20px;max-width:420px;background:var(--ink);color:#fff;padding:14px 16px;border-radius:10px;font-size:14px;line-height:1.6;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.toast.err{background:#B42318}
+.busy{position:fixed;top:0;left:0;right:0;height:3px;background:var(--ec);z-index:60;animation:b 1s linear infinite}
+@keyframes b{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
+.tl-track{position:relative;flex:1;min-width:560px}
+.kv{display:flex;flex-direction:column;gap:2px}.kv span:first-child{font-size:12px;color:var(--muted)}
+.kv span:last-child{line-height:1.5;white-space:pre-line;word-break:break-word}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+// ===== 설정 =====
+const API = 'https://script.google.com/macros/s/AKfycbx0yb9QU8yN59zf544ile6WQUSY0krWFluw7VOccDSxMLeNtRUzZ659rjZvFLgT4gtJ/exec';
+const TEAM_COLOR = { '이커머스': '#1F5BD8', '마케팅': '#0E7A55', '디자인': '#7A3FCC' };
+const COLS = [
+  { name: '등록', st: ['임시저장'] },
+  { name: '기획안', st: ['등록완료', '기획안작성', '기획안합의'] },
+  { name: '디자인', st: ['디자인작업'] },
+  { name: '시안·확인', st: ['시안검토'] },
+  { name: '확정·집행', st: ['최종확정', '집행중'] },
+  { name: '종료', st: ['종료'] }
+];
+const ECOM_FIELDS = ['channel','brand','event_name','start_at','end_at','items_raw','main_item_raw','benefit_raw','target_sales','req_budget','ad_wish_raw','urgency','landing_url','request_raw','pokemon_exposure','ecom_owner'];
+const MKT_EXTRA = ['mkt_owner','review_status','ad_start_at','ad_end_at'];
+
+// ===== 상태 =====
+const S = {
+  token: sget('pa_token'), me: null, data: null, roster: null,
+  view: 'pipeline', eventId: null, tab: 'info',
+  mine: false, quick: '', channel: '', brand: '', mode: 'board', showCancel: false,
+  tlStart: null, draft: null, busy: false, log: null,
+  loginTeam: lget('pa_team') || '', loginName: lget('pa_name') || '', remember: true
+};
+function sget(k){ try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function sset(k,v){ try { v ? sessionStorage.setItem(k,v) : sessionStorage.removeItem(k); } catch (e) {} }
+function lget(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function lset(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch (e) {} }
+
+// ===== 유틸 =====
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (n === '' || n == null || isNaN(Number(n))) ? '' : Number(n).toLocaleString('ko-KR');
+function pd(s){ if(!s) return null; const m=String(s).match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/); return m? new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)) : null; }
+function day(s){ const d = s instanceof Date ? s : pd(s); return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : null; }
+function fd(d){ return d ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : ''; }
+function md(s){ const d=pd(s); return d ? (d.getMonth()+1)+'/'+String(d.getDate()).padStart(2,'0') : '—'; }
+function today(){ return day(S.data && S.data.today ? S.data.today : new Date()); }
+function diff(a,b){ return Math.round((day(a)-day(b))/86400000); }
+function addD(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function subB(d,n){ let x=new Date(d); while(n>0){ x=addD(x,-1); const w=x.getDay(); if(w!==0&&w!==6) n--; } return x; }
+function toLocalInput(s){ const d=pd(s); return d ? fd(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') : ''; }
+function dueChip(due){
+  const d = day(due); if(!d) return '<span class="chip n">기한 없음</span>';
+  const left = diff(d, today());
+  if (left < 0) return `<span class="chip r">${-left}일 초과</span>`;
+  if (left <= 1) return `<span class="chip y">${left===0?'오늘':'D-1'}</span>`;
+  return `<span class="chip n">D-${left}</span>`;
+}
+function level(due){ const d=day(due); if(!d) return 'n'; const l=diff(d,today()); return l<0?'r':(l<=1?'y':'n'); }
+function ball(team, name){
+  const t = String(team||'').split('·');
+  return t.map(x => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:${TEAM_COLOR[x]||'#5A6170'}"><span class="dot" style="background:${TEAM_COLOR[x]||'#5A6170'}"></span>${esc(x)}${name&&t.length===1?' '+esc(name):''} 차례</span>`).join(' ');
+}
+
+// ===== API =====
+async function api(action, payload){
+  S.busy = true; paintBusy();
+  try {
+    const res = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({ action, token: S.token }, payload||{})) });
+    const j = await res.json();
+    if (!j.ok) {
+      if (/로그인이 (필요|만료)/.test(j.error||'')) { logout(true); }
+      throw new Error(j.error || '오류가 발생했습니다');
+    }
+    if (j.data) S.data = j.data;
+    return j;
+  } catch (e) {
+    toast(e.message === 'Failed to fetch' ? '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요' : e.message, true);
+    throw e;
+  } finally { S.busy = false; paintBusy(); }
+}
+function paintBusy(){ let b=document.getElementById('busy'); if(S.busy && !b){ b=document.createElement('div'); b.id='busy'; b.className='busy'; document.body.appendChild(b);} if(!S.busy && b) b.remove(); }
+let toastTimer;
+function toast(msg, err){ let t=document.getElementById('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t);} t.className='toast'+(err?' err':''); t.textContent=msg; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.remove(), err?6000:3500); }
+
+// ===== 파생 =====
+function evById(id){ return (S.data.events||[]).find(e=>e.event_id===id); }
+function designOf(id){ const l=(S.data.design||[]).filter(d=>d.event_id===id && d.status!=='취소'); return l[l.length-1]; }
+function nameFor(ev, team){ if(team==='이커머스') return ev.ecom_owner||''; if(team==='마케팅') return ev.mkt_owner||''; if(team==='디자인'){ const d=designOf(ev.event_id); return (d&&d.designer)||''; } return ''; }
+function isMyTurn(ev){
+  const st = ev._stage; if(!st) return false;
+  const teams = String(st.owner||'').split('·');
+  if (teams.indexOf(S.me.team) < 0) return false;
+  const nm = nameFor(ev, S.me.team);
+  return !nm || nm === S.me.name;
+}
+function isMine(ev){ return [ev.ecom_owner, ev.mkt_owner, (designOf(ev.event_id)||{}).designer].indexOf(S.me.name) >= 0; }
+function myAlerts(){ return (S.data.alerts||[]).filter(a => String(a.team).split('·').indexOf(S.me.team)>=0 && (!a.owner || a.owner===S.me.name)); }
+function eventFlags(ev){
+  const out=[]; const p=S.data.settings.params;
+  if (isMyTurn(ev)) out.push('<span class="chip blk">내 차례</span>');
+  if (ev.pokemon_exposure==='미응답') out.push('<span class="chip r">포켓몬 답변 필요</span>');
+  if (ev.review_needed==='Y') out.push(`<span class="chip ${ev.review_status==='완료'?'ok':'y'}">감수 ${esc(ev.review_status)}</span>`);
+  const toAd = ev.ad_start_at ? diff(day(ev.ad_start_at), today()) : null;
+  if (!ev.landing_url && toAd!==null && toAd<=p.landing_warn_days && ['종료','취소'].indexOf(ev.status)<0) out.push('<span class="chip r">랜딩 없음</span>');
+  if (ev.status!=='임시저장' && !(Number(ev.target_sales)>0) && ['종료','취소'].indexOf(ev.status)<0) out.push('<span class="chip y">목표 매출 없음</span>');
+  if (ev._lateRegister && ['종료','취소'].indexOf(ev.status)<0) out.push('<span class="chip n">등록 기한 미달</span>');
+  if (ev._phase==='진행중') out.push('<span class="chip n">진행 중</span>');
+  return out.join('');
+}
+function filtered(){
+  let l = (S.data.events||[]).filter(e => S.showCancel || e.status!=='취소');
+  if (S.mine) l = l.filter(isMine);
+  if (S.channel) l = l.filter(e=>e.channel===S.channel);
+  if (S.brand) l = l.filter(e=>e.brand===S.brand);
+  if (S.quick==='turn') l = l.filter(isMyTurn);
+  if (S.quick==='over') l = l.filter(e=>isMyTurn(e) && e._stage && level(e._stage.due)==='r');
+  if (S.quick==='week') l = l.filter(e=>isMyTurn(e) && e._stage && day(e._stage.due) && diff(day(e._stage.due),today())>=0 && diff(day(e._stage.due),today())<=7);
+  return l.sort((a,b)=> (pd(a.start_at)||new Date(9e15)) - (pd(b.start_at)||new Date(9e15)));
+}
+function canEdit(field){
+  if (S.me.team==='마케팅') return ECOM_FIELDS.indexOf(field)>=0 || MKT_EXTRA.indexOf(field)>=0;
+  if (S.me.team==='이커머스') return ECOM_FIELDS.indexOf(field)>=0;
+  return false;
+}
+
+// ===== 렌더 =====
+function render(){
+  const app=document.getElementById('app');
+  if (!S.token || !S.me || !S.data) { app.innerHTML = loginView(); return; }
+  const v = S.view;
+  let body = '';
+  if (v==='pipeline') body = pipelineView();
+  else if (v==='timeline') body = timelineView();
+  else if (v==='event') body = eventView();
+  else if (v==='new') body = formView(null);
+  else body = soonView(v);
+  app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>`;
+}
+function sideView(){
+  const n = (S.data.events||[]).filter(isMyTurn).length;
+  const items=[['pipeline','파이프라인',n],['timeline','일정'],['budget','예산'],['results','결과'],['settings','설정']];
+  return `<aside class="side">
+  <div style="font-weight:700;font-size:16px;padding:4px 12px 16px">행사 광고 통합관리</div>
+  <nav aria-label="주 메뉴" style="display:flex;flex-direction:column;gap:2px">
+  ${items.map(([k,t,b])=>`<button class="nav${S.view===k||(k==='pipeline'&&S.view==='event')?' on':''}" data-act="go" data-v="${k}">${t}${b?`<span class="chip r" style="margin-left:auto">${b}</span>`:''}</button>`).join('')}
+  </nav>
+  ${S.me.team!=='디자인'?'<button class="btn pri" style="margin-top:16px;min-height:44px" data-act="go" data-v="new">+ 행사 등록</button>':''}
+  <div style="margin-top:24px;padding:12px;border-radius:8px;background:#F5F6F8;font-size:13px;display:flex;flex-direction:column;gap:6px">
+    <span class="muted" style="font-size:12px">로그인</span><strong>${esc(S.me.team)} · ${esc(S.me.name)}</strong>
+    <div class="row" style="gap:6px"><button class="btn" data-act="changeName">이름 바꾸기</button><button class="btn" data-act="logout">로그아웃</button></div>
+  </div></aside>`;
+}
+
+// --- 로그인 ---
+function loginView(){
+  const teams=['이커머스','마케팅','디자인'];
+  const step2 = !!S.roster;
+  return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:48px 20px">
+  <form class="card" id="loginForm" style="width:100%;max-width:480px;padding:36px;display:flex;flex-direction:column;gap:22px">
+    <div><div class="muted" style="font-size:13px">이커머스 · 마케팅 · 디자인 공용</div><h1 style="margin-top:6px">행사 광고 통합관리</h1></div>
+    ${!step2 ? `
+    <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700">1. 팀</span>
+      <div class="row" style="gap:8px">${teams.map(t=>`<button type="button" class="btn" data-act="pickTeam" data-t="${t}" aria-pressed="${S.loginTeam===t}" style="flex:1 1 0;min-height:52px;font-size:15px;border:2px solid ${S.loginTeam===t?TEAM_COLOR[t]:'#CDD2DA'};background:${S.loginTeam===t?'#EEF4FF':'#fff'}"><span class="dot" style="background:${TEAM_COLOR[t]};margin-right:6px"></span>${t}</button>`).join('')}</div></div>
+    <label class="f" style="font-weight:700">2. 팀 비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px"><input type="checkbox" id="remember" ${S.remember?'checked':''} style="width:18px;height:18px;min-height:0;margin:0"> 이 브라우저에서 팀과 이름 기억하기</label>
+    <button class="btn pri" style="min-height:52px;font-size:16px" ${S.loginTeam?'':'disabled'}>다음</button>`
+    : `
+    <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700">3. 이름 <span class="muted" style="font-weight:400">${esc(S.loginTeam)}팀 명단</span></span>
+      <div class="row" style="gap:8px">${S.roster.map(n=>`<button type="button" class="btn${S.loginName===n?' pri':''}" style="min-height:44px;font-size:14px" data-act="pickName" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>
+    <button type="button" class="btn pri" style="min-height:52px;font-size:16px" data-act="setName" ${S.loginName && S.roster.indexOf(S.loginName)>=0?'':'disabled'}>시작하기</button>`}
+    <p class="muted" style="margin:0;font-size:12px;line-height:1.6">명단은 마케팅팀이 시트 설정 탭에서 관리합니다.</p>
+  </form></div>`;
+}
+
+// --- 파이프라인 ---
+function pipelineView(){
+  const evs = filtered();
+  const all = S.data.events||[];
+  const turn = all.filter(isMyTurn);
+  const over = turn.filter(e=>e._stage && level(e._stage.due)==='r').length;
+  const week = turn.filter(e=>e._stage && day(e._stage.due) && diff(day(e._stage.due),today())>=0 && diff(day(e._stage.due),today())<=7).length;
+  const ma = myAlerts().filter(a=>a.type!=='stage');
+  const lists = S.data.settings.lists;
+  const qb=(k,t,cls)=>`<button class="btn" data-act="quick" data-q="${k}" aria-pressed="${S.quick===k}" style="${S.quick===k?'outline:2px solid var(--ink);':''}${cls}">${t}</button>`;
+  return `<div class="row"><h1>파이프라인</h1><span class="muted">모든 행사가 지금 어느 단계이고 누구 차례인지</span><span class="grow"></span>
+    <div class="seg"><button class="btn${S.mode==='board'?' pri':''}" data-act="mode" data-m="board">보드</button><button class="btn${S.mode==='table'?' pri':''}" data-act="mode" data-m="table">표</button></div></div>
+  <div class="card row" style="padding:12px 16px">
+    <strong style="font-size:15px;margin-right:6px">${esc(S.me.name)}님 차례 ${turn.length}건</strong>
+    ${qb('over','기한 초과 '+over,'background:#FEE4E2;border-color:#FDA29B;color:#B42318;')}
+    ${qb('week','이번 주 '+week,'background:#FEF0C7;border-color:#FEC84B;color:#93370D;')}
+    ${qb('turn','내 차례 전체','')}
+    ${S.quick?'<button class="btn" data-act="quick" data-q="">필터 해제</button>':''}
+    <span class="muted grow" style="font-size:13px;text-align:right">다른 사람 차례 카드는 흐리게 표시됩니다</span>
+  </div>
+  ${ma.length?`<div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:6px"><strong style="font-size:14px">확인할 것 ${ma.length}건</strong>${ma.slice(0,6).map(a=>`<button class="row" data-act="open" data-id="${esc(a.event_id)}" style="background:none;border:0;padding:4px 0;text-align:left;gap:8px;font-size:14px"><span class="chip ${a.level==='red'?'r':a.level==='yellow'?'y':'n'}">${a.level==='red'?'긴급':a.level==='yellow'?'확인':'참고'}</span><span><b>${esc(a.event_name)}</b> · ${esc(a.msg)}</span></button>`).join('')}</div>`:''}
+  <div class="row" style="gap:8px">
+    <div class="seg"><button class="btn${S.mine?' pri':''}" data-act="mine" data-v="1">내 담당만</button><button class="btn${!S.mine?' pri':''}" data-act="mine" data-v="0">전체 행사</button></div>
+    <select id="fChannel" aria-label="채널" style="width:auto;min-height:38px;padding:6px 10px"><option value="">채널: 전체</option>${(lists['채널']||[]).map(c=>`<option ${S.channel===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    <select id="fBrand" aria-label="브랜드" style="width:auto;min-height:38px;padding:6px 10px"><option value="">브랜드: 전체</option>${(lists['브랜드']||[]).map(c=>`<option ${S.brand===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    <label class="row" style="gap:6px;font-size:13px"><input type="checkbox" id="fCancel" ${S.showCancel?'checked':''} style="width:16px;min-height:0;margin:0"> 취소 포함</label>
+  </div>
+  ${S.mode==='board' ? boardView(evs) : tableView(evs)}
+  <p class="muted" style="margin:0;font-size:12px">카드 테두리: 빨강 = 기한 초과, 주황 = 하루 이내 · 카드 아래 = 지금 처리할 팀과 담당자</p>`;
+}
+function evCard(ev){
+  const st=ev._stage; const lv = st ? level(st.due) : 'n'; const mine=isMyTurn(ev);
+  const dim = st && !mine && ['종료','취소'].indexOf(ev.status)<0 ? ' dim' : '';
+  const t = st ? String(st.owner).split('·') : [];
+  return `<button class="card ev lv-${lv}${dim}" data-act="open" data-id="${esc(ev.event_id)}">
+    <span style="font-weight:700;line-height:1.4">${esc(ev.event_name)}</span>
+    <span class="muted" style="font-size:12px">${esc(ev.channel)} · ${ev.start_at?md(ev.start_at)+'~'+md(ev.end_at):'일정 미정'} · ${esc(ev.brand||'')}</span>
+    <span style="display:flex;flex-wrap:wrap;gap:4px">${eventFlags(ev)}</span>
+    <span style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid var(--line2);padding-top:8px;width:100%">
+      ${st ? `<span>${t.map(x=>ball(x, nameFor(ev,x))).join(' ')}</span><span title="${esc(st.stage)}">${dueChip(st.due)}</span>` : `<span class="muted" style="font-size:12px">${esc(ev.status)}</span>`}
+    </span>
+    ${st?`<span class="muted" style="font-size:12px">${esc(st.stage)}</span>`:''}
+  </button>`;
+}
+function boardView(evs){
+  return `<div class="cols">${COLS.map(c=>{ const l=evs.filter(e=>c.st.indexOf(e.status)>=0 || (c.name==='등록'&&e.status==='취소'&&S.showCancel));
+    return `<section class="col" aria-label="${c.name}"><h2 style="font-size:14px;display:flex;justify-content:space-between">${c.name}<span class="muted" style="font-weight:400">${l.length}</span></h2>${l.map(evCard).join('')||'<p class="muted" style="margin:0;font-size:13px">없음</p>'}</section>`; }).join('')}</div>`;
+}
+function tableView(evs){
+  return `<div class="card tblwrap"><table style="min-width:860px"><thead><tr><th>행사</th><th>기간</th><th>상태</th><th>지금 단계</th><th>담당</th><th>기한</th><th>목표 매출</th><th>추천/확정 광고비</th></tr></thead><tbody>
+  ${evs.map(ev=>{ const st=ev._stage; return `<tr data-act="open" data-id="${esc(ev.event_id)}" style="cursor:pointer;${st&&!isMyTurn(ev)?'opacity:.7':''}">
+    <td><a href="#" data-act="open" data-id="${esc(ev.event_id)}" style="font-weight:700;text-decoration:none">${esc(ev.event_name)}</a><div class="muted" style="font-size:12px">${esc(ev.channel)} · ${esc(ev.brand)}</div></td>
+    <td>${ev.start_at?md(ev.start_at)+'~'+md(ev.end_at):'미정'}</td><td><span class="chip n">${esc(ev.status)}</span></td>
+    <td>${st?esc(st.stage):'—'}</td><td>${st?String(st.owner).split('·').map(x=>ball(x,nameFor(ev,x))).join(' '):'—'}</td>
+    <td>${st?dueChip(st.due):'—'}</td><td>${won(ev.target_sales)||'—'}</td>
+    <td>${ev.budget_locked==='Y'?won(ev.confirmed_budget)+' <span class="chip ok">확정</span>':(won(ev.rec_budget)||'—')}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+
+// --- 일정 ---
+function timelineView(){
+  if(!S.tlStart){ const t=today(); S.tlStart=addD(t, -((t.getDay()+6)%7) - 7); }
+  const N=56, start=S.tlStart, end=addD(start,N);
+  const pct = d => Math.max(0,Math.min(100,(diff(day(d),start))/N*100));
+  const rows=(S.data.events||[]).filter(e=>e.status!=='취소' && e.start_at && day(e.end_at)>=start && day(e.due_register||e.start_at)<=end)
+    .sort((a,b)=>pd(a.start_at)-pd(b.start_at));
+  const ms=[['due_register','등록','이커머스'],['due_plan_upload','기획안','마케팅'],['due_plan_agree','합의','이커머스'],['due_draft','시안','디자인'],['due_final','최종','마케팅']];
+  const weeks=[...Array(8)].map((_,i)=>{const d=addD(start,7*i); return `<span class="muted" style="position:absolute;left:${pct(d)}%;top:0;bottom:0;border-left:1px solid var(--line);padding-left:6px;font-size:12px">${d.getMonth()+1}/${d.getDate()}</span>`;}).join('');
+  const tp=pct(today());
+  return `<div class="row"><h1>일정</h1><span class="muted">광고 시작일에서 거꾸로 계산한 단계별 마감</span><span class="grow"></span>
+    <button class="btn" data-act="tl" data-d="-28" aria-label="이전 4주">◀</button><span style="font-weight:700">${md(fd(start))} ~ ${md(fd(addD(end,-1)))}</span><button class="btn" data-act="tl" data-d="28" aria-label="다음 4주">▶</button><button class="btn" data-act="tl" data-d="0">오늘</button></div>
+  <div class="card tblwrap"><div style="min-width:800px">
+    <div style="display:flex;height:34px"><div style="flex:0 0 230px"></div><div class="tl-track">${weeks}</div></div>
+    <div style="position:relative">
+      ${tp>0&&tp<100?`<span style="position:absolute;left:calc(230px + (100% - 230px) * ${tp/100});top:0;bottom:0;border-left:2px dashed #F04438;z-index:1" aria-hidden="true"></span>`:''}
+      ${rows.map(ev=>{ const st=ev._stage;
+        const s=day(ev.start_at), e=addD(day(ev.end_at),1);
+        const bar=`<span title="행사 기간" style="position:absolute;left:${pct(s)}%;width:${Math.max(pct(e)-pct(s),1.2)}%;top:16px;height:20px;border-radius:6px;background:#16181D;opacity:.85"></span>`;
+        const dots=ms.filter(m=>ev[m[0]] && day(ev[m[0]])>=start && day(ev[m[0]])<end).map(m=>{ const late = st && st.due===ev[m[0]] && level(st.due)==='r'; const c=TEAM_COLOR[m[2]];
+          return `<span title="${m[1]} 마감 ${md(ev[m[0]])} · ${m[2]}" style="position:absolute;left:${pct(ev[m[0]])}%;top:4px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px"><span style="width:12px;height:12px;border-radius:50%;background:${c};border:2px solid ${late?'#F04438':'#fff'};box-shadow:0 0 0 1px ${c}"></span><span style="font-size:11px;font-weight:700;color:${c}">${m[1]}</span></span>`;}).join('');
+        return `<div style="display:flex;border-top:1px solid var(--line2);min-height:58px">
+          <button data-act="open" data-id="${esc(ev.event_id)}" style="flex:0 0 230px;padding:8px 12px;text-align:left;background:none;border:0"><div style="font-weight:700;font-size:13px">${esc(ev.event_name)}</div><div class="muted" style="font-size:12px">${esc(ev.channel)}${st?' · '+esc(st.stage)+' ':''}${st&&level(st.due)==='r'?'<span class="chip r">초과</span>':''}</div></button>
+          <div class="tl-track">${bar}${dots}</div></div>`; }).join('') || '<p class="muted" style="padding:16px">이 기간에 행사가 없습니다</p>'}
+    </div></div></div>
+  <div class="row muted" style="font-size:13px;gap:16px"><span><span style="display:inline-block;width:24px;height:10px;border-radius:4px;background:#16181D;vertical-align:middle"></span> 행사 기간</span><span>● 단계 마감 (색 = 담당 팀)</span><span style="color:#B42318">┆ 오늘</span></div>`;
+}
+
+// --- 행사 룸 ---
+const STEPS=[['등록','due_register','이커머스',['임시저장']],['기획안','due_plan_upload','마케팅',['등록완료']],['기획안 합의','due_plan_agree','이커머스·마케팅',['기획안작성']],['디자인·시안','due_draft','디자인',['기획안합의','디자인작업']],['시안 확인·확정','due_final','마케팅',['시안검토']],['집행','ad_start_at','',['최종확정','집행중']],['종료','end_at','',['종료']]];
+function stepState(ev, i){
+  const order=['임시저장','등록완료','기획안작성','기획안합의','디자인작업','시안검토','최종확정','집행중','종료'];
+  const cur=STEPS.findIndex(s=>s[3].indexOf(ev.status)>=0);
+  if(ev.status==='취소') return '';
+  return i<cur?'done':(i===cur?'now':'');
+}
+function kv(k,v){ return `<div class="kv"><span>${k}</span><span>${v||'<span class="muted">—</span>'}</span></div>`; }
+function eventView(){
+  const ev=evById(S.eventId); if(!ev) return '<p>행사를 찾을 수 없습니다. <a href="#" data-act="go" data-v="pipeline">파이프라인으로</a></p>';
+  const st=ev._stage;
+  const ads=(S.data.ads||[]).filter(a=>a.event_id===ev.event_id);
+  const tabs=[['info','기본 정보'],['ads','광고·예산'],['plan','기획안'],['draft','시안'],['result','결과'],['log','변경 이력']];
+  return `<div class="row"><a href="#" data-act="go" data-v="pipeline" class="muted" style="text-decoration:none">← 파이프라인</a></div>
+  <div class="row"><h1>${esc(ev.event_name)}</h1><span class="muted">${esc(ev.channel)} · ${esc(ev.brand)} · ${ev.start_at?esc(ev.start_at)+' ~ '+esc(ev.end_at):'일정 미정'}</span><span class="chip n">${esc(ev.status)}</span><span class="grow"></span>${st?ball(String(st.owner).split('·')[0], nameFor(ev,String(st.owner).split('·')[0]))+' '+dueChip(st.due):''}</div>
+  <ol class="steps" aria-label="진행 단계">${STEPS.map((s,i)=>{const ss=stepState(ev,i); return `<li class="${ss}"><span style="font-size:13px;font-weight:700">${ss==='done'?'✓ ':''}${s[0]}</span><span style="font-size:12px;opacity:.85">${md(ev[s[1]])}${s[2]?' · '+s[2]:''}</span></li>`;}).join('')}</ol>
+  <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+    <aside class="card" style="flex:1 1 240px;max-width:300px;min-width:0;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:15px">행사 조건</h2>
+      ${kv('행사 품목',esc(ev.items_raw))}${kv('핵심 혜택',esc(ev.benefit_raw))}
+      ${kv('목표 매출',ev.target_sales?won(ev.target_sales)+'원':'')}
+      ${kv('광고비',ev.budget_locked==='Y'?won(ev.confirmed_budget)+'원 <span class="chip ok">확정</span>':(ev.rec_budget!==''?'추천 '+won(ev.rec_budget)+'원 <span class="chip y">미확정</span>':'<span class="muted">월 예산 미입력</span>'))}
+      ${kv('매체',esc(ads.map(a=>a.media).join(', ')))}
+      ${kv('포켓몬',esc(ev.pokemon_exposure)+(ev.review_needed==='Y'?' · 감수 '+esc(ev.review_status):''))}
+      ${kv('랜딩 URL',ev.landing_url?`<a href="${esc(ev.landing_url)}" target="_blank" rel="noopener">${esc(ev.landing_url)}</a>`:'')}
+      ${kv('담당','<span class="ec">이커머스 '+esc(ev.ecom_owner||'미지정')+'</span><br><span class="mk">마케팅 '+esc(ev.mkt_owner||'미지정')+'</span>')}
+    </aside>
+    <section style="flex:999 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px">
+      <div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" aria-selected="${S.tab===k}" class="btn${S.tab===k?' on':''}" data-act="tab" data-t="${k}">${t}</button>`).join('')}</div>
+      ${S.tab==='info'?formView(ev):S.tab==='ads'?adsView(ev,ads):S.tab==='log'?logView(ev):`<div class="card" style="padding:24px"><p class="muted" style="margin:0">${S.tab==='result'?'결과 붙여넣기는 6단계에서 열립니다.':'기획안·시안 업로드와 핀 피드백은 4단계에서 열립니다.'}</p></div>`}
+    </section>
+  </div>`;
+}
+function logView(ev){
+  if(!S.log || S.log.id!==ev.event_id){ loadLog(ev.event_id); return '<div class="card" style="padding:20px" class="muted">불러오는 중…</div>'; }
+  const rows=S.log.rows.slice().reverse();
+  return `<div class="card tblwrap"><table><thead><tr><th>일시</th><th>팀</th><th>항목</th><th>이전</th><th>변경</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.at)}</td><td>${esc(r.team)}</td><td>${esc(r.field)}</td><td class="muted">${esc(r.old)}</td><td>${esc(r.new)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">기록 없음</td></tr>'}</tbody></table></div>`;
+}
+async function loadLog(id){ try{ const j=await api('getLog',{record_id:id}); S.log={id,rows:j.rows}; render(); }catch(e){} }
+
+function adsView(ev, ads){
+  const mk=S.me.team==='마케팅'; const L=S.data.settings.lists;
+  const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  return `<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+    <div class="row"><h2>광고비</h2><span class="grow"></span>
+      ${ev.budget_locked==='Y'?`<span>확정 <b>${won(ev.confirmed_budget)}원</b></span>${mk?'<button class="btn" data-act="unlock">확정 해제</button>':''}`
+      :`<span class="muted">추천 ${ev.rec_budget!==''?'<b style="color:var(--ink)">'+won(ev.rec_budget)+'원</b>':'— (월 예산 또는 목표 매출 미입력)'}</span>
+        ${mk?`<input id="lockAmt" inputmode="numeric" placeholder="확정 금액" value="${esc(ev.rec_budget)}" style="width:160px;min-height:38px"><button class="btn pri" data-act="lock">확정</button>`:''}`}
+    </div>
+  </div>
+  <div class="card tblwrap"><table style="min-width:760px"><thead><tr><th>매체</th><th>소재</th><th>계획 금액</th><th>실집행액</th><th>광고 기간</th><th>상태</th><th>메모</th>${mk?'<th></th>':''}</tr></thead><tbody>
+  ${ads.map(a=> mk ? `<tr data-ad="${esc(a.ad_id)}">
+      <td><select data-k="media">${opt(L['매체']||[],a.media)}</select></td><td><select data-k="creative">${opt(L['소재 유형']||[],a.creative)}</select></td>
+      <td><input data-k="plan_amount" inputmode="numeric" value="${esc(a.plan_amount)}"></td><td><input data-k="actual_amount" inputmode="numeric" value="${esc(a.actual_amount)}"></td>
+      <td style="min-width:150px">${md(a.ad_start_at)}~${md(a.ad_end_at)}</td><td><select data-k="status">${opt(L['광고 상태']||[],a.status)}</select></td>
+      <td><input data-k="note" value="${esc(a.note)}"></td>
+      <td style="white-space:nowrap"><button class="btn" data-act="saveAd" data-id="${esc(a.ad_id)}">저장</button> <button class="btn" data-act="delAd" data-id="${esc(a.ad_id)}" aria-label="삭제">삭제</button></td></tr>`
+    : `<tr><td>${esc(a.media)}</td><td>${esc(a.creative)}</td><td>${won(a.plan_amount)}</td><td>${won(a.actual_amount)}</td><td>${md(a.ad_start_at)}~${md(a.ad_end_at)}</td><td><span class="chip n">${esc(a.status)}</span></td><td>${esc(a.note)}</td></tr>`).join('') || `<tr><td colspan="8" class="muted">등록된 매체가 없습니다</td></tr>`}
+  ${mk?`<tr data-ad="new"><td><select data-k="media"><option value="">매체 선택</option>${opt(L['매체']||[],'')}</select></td><td><select data-k="creative">${opt(L['소재 유형']||[],'신규 이미지')}</select></td><td><input data-k="plan_amount" inputmode="numeric" placeholder="숫자"></td><td></td><td class="muted" style="font-size:12px">행사 광고 기간 적용</td><td></td><td><input data-k="note"></td><td><button class="btn pri" data-act="saveAd" data-id="">+ 추가</button></td></tr>`:''}
+  </tbody></table></div>
+  <p class="muted" style="margin:0;font-size:12px">매체를 추가하면 매체 기준일(D-n)에 따라 최종 소재 마감이 다시 계산됩니다.</p>`;
+}
+
+// --- 등록·수정 폼 ---
+function detectPk(t){ const kws=String(S.data.settings.params.pokemon_keywords||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean); const s=String(t||'').toLowerCase(); return kws.some(k=>s.indexOf(k)>=0); }
+function calcDues(adStart, review){
+  const p=S.data.settings.params; const s=day(adStart); if(!s) return null;
+  const fin=addD(s,-2), draft=addD(fin,-(p.draft_buffer_days+(review?p.pokemon_review_days:0))), agree=addD(draft,-p.design_min_days), up=subB(agree,p.feedback_bdays), reg=addD(up,-p.plan_write_days);
+  return {fin,draft,agree,up,reg};
+}
+function formView(ev){
+  const isNew=!ev; const d=S.draft || (ev?Object.assign({},ev):{});
+  if(!S.draft) S.draft=d;
+  const L=S.data.settings.lists; const R=S.data.settings.roster||{};
+  const dis=k=> (isNew ? (S.me.team==='디자인') : !canEdit(k)) ? 'disabled' : '';
+  const sel=(k,arr,ph)=>`<select data-f="${k}" ${dis(k)}>${ph?`<option value="">${ph}</option>`:''}${(arr||[]).map(x=>`<option ${d[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const inp=(k,ph,extra)=>`<input data-f="${k}" value="${esc(d[k]||'')}" placeholder="${ph||''}" ${extra||''} ${dis(k)}>`;
+  const dt=k=>`<input type="datetime-local" data-f="${k}" value="${esc(toLocalInput(d[k]))}" ${dis(k)}>`;
+  const ta=(k,ph,r)=>`<textarea data-f="${k}" rows="${r||2}" placeholder="${ph||''}" ${dis(k)}>${esc(d[k]||'')}</textarea>`;
+  const pk = detectPk([d.items_raw,d.main_item_raw,d.benefit_raw].join(' '));
+  const review = d.pokemon_exposure==='예';
+  const due = calcDues(d.ad_start_at && !isNew ? d.ad_start_at : d.start_at, review);
+  const t=today(); const late = due && due.reg<t;
+  const reqs=[['channel','판매 채널'],['brand','브랜드'],['event_name','행사명'],['start_at','행사 기간'],['items_raw','행사 품목'],['benefit_raw','핵심 혜택'],['target_sales','목표 매출'],['ad_wish_raw','희망 광고 방식']];
+  const done=reqs.filter(([k])=>String(d[k]||'').trim()!=='' && (k!=='start_at'||d.end_at));
+  const pkOk=!(pk||d._pkManual) || (d.pokemon_exposure==='예'||d.pokemon_exposure==='아니오');
+  const left=reqs.length-done.length+(pkOk?0:1);
+  const readonly = !isNew && S.me.team==='디자인';
+  return `${isNew?'<div class="row"><h1>새 행사 등록</h1><span class="muted">필수 항목이 비어도 임시저장됩니다</span></div>':''}
+  <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+  <form id="evForm" style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px" onsubmit="return false">
+    <section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <h2>① 언제, 어디서 <span class="muted" style="font-weight:400;font-size:13px">날짜를 넣는 순간 마감 일정이 계산됩니다</span></h2>
+      <div class="g4"><label class="f">판매 채널 <span class="req">*</span>${sel('channel',L['채널'],'선택')}</label><label class="f">브랜드 <span class="req">*</span>${sel('brand',L['브랜드'],'선택')}</label><label class="f">행사 시작 <span class="req">*</span>${dt('start_at')}</label><label class="f">행사 종료 <span class="req">*</span>${dt('end_at')}</label></div>
+      <label class="f">행사명 <span class="req">*</span>${inp('event_name','예: 리빙컬리페스타')}</label>
+      ${!isNew && S.me.team==='마케팅'?`<div class="g2"><label class="f">광고 시작 (기본: 행사 시작)${dt('ad_start_at')}</label><label class="f">광고 종료${dt('ad_end_at')}</label></div>`:''}
+      <div style="background:#F5F6F8;border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px">
+        <strong>이 행사 일정</strong>
+        ${due?`<span>등록 <b>${md(fd(due.reg))}</b></span><span>기획안 <b>${md(fd(due.up))}</b></span><span>합의 <b>${md(fd(due.agree))}</b></span><span>시안 <b>${md(fd(due.draft))}</b></span><span>최종 소재 <b>${md(fd(due.fin))}</b></span>
+        ${isNew?(late?`<span class="chip r">등록 마감 ${md(fd(due.reg))} 지남 · 기한 미달</span>`:`<span class="chip ok">여유 있음 · 등록 마감 ${md(fd(due.reg))}</span>`):''}`:'<span class="muted">행사 시작일을 넣으면 계산됩니다</span>'}
+      </div>
+    </section>
+    <section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <h2>② 무엇을, 어떤 조건으로 <span class="muted" style="font-weight:400;font-size:13px">자유롭게 적어주세요. 원문 그대로 저장됩니다</span></h2>
+      <label class="f">행사 품목 <span class="req">*</span>${ta('items_raw','예: 초고농축피죤 시그니처 1.3L 3종 (포켓몬)')}</label>
+      <label class="f">메인 홍보 품목${inp('main_item_raw','예: 초고농축피죤 시그니처 1.3L 3종 + 보온주머니')}</label>
+      <label class="f">핵심 혜택 · 할인 조건 <span class="req">*</span>${ta('benefit_raw','예: 최대 40% 할인 / 2만원 이상 구매 시 사은품 증정',3)}</label>
+      ${pk || d._pkManual || d.pokemon_exposure==='예' ? `<fieldset class="pk" style="margin:0"><legend style="padding:0;font-size:15px;font-weight:700;float:left;width:100%"><span class="chip y">포켓몬 감지</span> 광고 제작 시 포켓몬 노출을 희망하나요? <span class="req">*</span></legend>
+        <div class="row"><label class="radio"><input type="radio" name="pk" data-f="pokemon_exposure" value="예" ${d.pokemon_exposure==='예'?'checked':''} ${dis('pokemon_exposure')}> 예 · 감수 ${S.data.settings.params.pokemon_review_days}일 추가</label><label class="radio"><input type="radio" name="pk" data-f="pokemon_exposure" value="아니오" ${d.pokemon_exposure==='아니오'?'checked':''} ${dis('pokemon_exposure')}> 아니오 · 감수 불필요</label></div>
+        ${review && due && isNew && late?`<p style="margin:0;font-size:13px;line-height:1.6;color:#93370D"><b>감수 포함 시 시안이 ${md(fd(due.draft))}까지 필요해 기한이 부족합니다.</b> 포켓몬 노출 없이 진행할지 마케팅팀과 상의하세요.</p>`:''}
+      </fieldset>`:`<button type="button" class="btn" data-act="pkManual" style="align-self:flex-start" ${dis('pokemon_exposure')}>포켓몬 노출 여부 직접 설정</button>`}
+    </section>
+    <section class="card" style="padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+      <h2>③ 목표와 광고 요청</h2>
+      <div class="g2"><label class="f">목표 매출 (행사 기간, 원) <span class="req">*</span>${inp('target_sales','숫자만 · 예: 50000000','inputmode="numeric"')}</label><label class="f">희망 광고 예산 (선택)${inp('req_budget','숫자만','inputmode="numeric"')}</label></div>
+      <label class="f">희망 광고 · 홍보 방식 <span class="req">*</span>${ta('ad_wish_raw','예: 캐시워크 오픈 시 1회, 카카오모먼트')}</label>
+      <div class="g2"><label class="f">긴급도${sel('urgency',L['긴급도'])}</label><label class="f">랜딩 URL <span class="muted" style="font-weight:400">· 나중에 입력 가능</span>${inp('landing_url','https://')}</label></div>
+      <label class="f">기타 요청사항${ta('request_raw','예: 행사 첫날 집중 홍보')}</label>
+      ${!isNew?`<div class="g2"><label class="f">이커머스 담당${sel('ecom_owner',R['이커머스'],'미지정')}</label><label class="f">마케팅 담당${sel('mkt_owner',R['마케팅'],'미지정')}</label></div>`:''}
+    </section>
+  </form>
+  <aside style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:14px">
+    <section class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+      <h2 style="font-size:15px">${isNew||ev.status==='임시저장'?'등록 전 확인':'저장'}</h2>
+      ${isNew||ev.status==='임시저장'?`<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${reqs.map(([k,t])=>{const ok=done.some(x=>x[0]===k);return `<li class="row" style="gap:8px"><span class="chip ${ok?'ok':'n'}" style="width:22px;justify-content:center;padding:3px 0">${ok?'✓':'·'}</span><span class="${ok?'':'muted'}">${t}</span></li>`;}).join('')}${pk?`<li class="row" style="gap:8px"><span class="chip ${pkOk?'ok':'n'}" style="width:22px;justify-content:center;padding:3px 0">${pkOk?'✓':'·'}</span><span class="${pkOk?'':'muted'}">포켓몬 노출 답변</span></li>`:''}</ul>
+      <button class="btn pri" style="min-height:44px" data-act="saveEv" data-submit="1" ${left>0||readonly?'disabled':''}>${left>0?'등록 완료 ('+left+'개 남음)':'등록 완료'}</button>
+      <button class="btn" style="min-height:44px" data-act="saveEv" data-submit="0" ${readonly?'disabled':''}>임시저장</button>`
+      :`<button class="btn pri" style="min-height:44px" data-act="saveEv" data-submit="0" ${readonly?'disabled':''}>변경 저장</button>${readonly?'<p class="muted" style="margin:0;font-size:12px">디자인팀은 보기만 가능합니다</p>':''}`}
+      ${!isNew && S.me.team==='마케팅' && ev.status!=='취소'?`<button class="btn" style="min-height:44px;color:#B42318" data-act="cancelEv">행사 취소</button>`:''}
+    </section>
+    <section class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:8px">
+      <h2 style="font-size:15px">추천 광고비</h2>
+      <p class="muted" style="margin:0;font-size:13px;line-height:1.6">${!isNew&&ev.rec_budget!==''?'<b style="color:var(--ink);font-size:16px">'+won(ev.rec_budget)+'원</b><br>':''}목표 매출 비중으로 월 예산을 자동 배분합니다. 확정은 마케팅팀이 합니다.</p>
+    </section>
+  </aside></div>`;
+}
+function soonView(v){ const t={budget:'예산',results:'결과',settings:'설정'}[v]||v; const step={budget:'5단계',results:'6단계',settings:'이후 단계'}[v]; return `<h1>${t}</h1><div class="card" style="padding:24px"><p class="muted" style="margin:0">${t} 화면은 ${step}에서 열립니다. ${v==='settings'?'지금은 구글시트 설정 탭에서 관리하세요.':''}</p></div>`; }
+
+// ===== 이벤트 =====
+document.addEventListener('click', async e=>{
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const a=el.dataset.act;
+  if(['open','go'].indexOf(a)>=0 && el.tagName==='A') e.preventDefault();
+  try {
+    if(a==='pickTeam'){ S.loginTeam=el.dataset.t; render(); }
+    else if(a==='pickName'){ S.loginName=el.dataset.n; render(); }
+    else if(a==='setName'){ const j=await api('setName',{name:S.loginName}); S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',S.loginTeam); lset('pa_name',S.loginName);} S.roster=null; render(); }
+    else if(a==='logout'){ logout(); }
+    else if(a==='changeName'){ const j=await api('login',{team:S.me.team,password:prompt('팀 비밀번호를 다시 입력하세요')||''}).catch(()=>null); if(j){ S.token=j.token; sset('pa_token',j.token); S.roster=j.roster; S.loginTeam=j.team; S.data=null; S.me=null; S.loginName=''; render(); } }
+    else if(a==='go'){ S.view=el.dataset.v; S.draft=null; S.eventId=null; S.tab='info'; render(); window.scrollTo(0,0); }
+    else if(a==='open'){ e.preventDefault(); S.view='event'; S.eventId=el.dataset.id; S.tab='info'; S.draft=null; S.log=null; render(); window.scrollTo(0,0); }
+    else if(a==='tab'){ S.tab=el.dataset.t; S.draft=null; render(); }
+    else if(a==='mode'){ S.mode=el.dataset.m; render(); }
+    else if(a==='mine'){ S.mine=el.dataset.v==='1'; render(); }
+    else if(a==='quick'){ S.quick = S.quick===el.dataset.q ? '' : el.dataset.q; render(); }
+    else if(a==='tl'){ const n=+el.dataset.d; if(!n) S.tlStart=null; else S.tlStart=addD(S.tlStart,n); render(); }
+    else if(a==='pkManual'){ S.draft._pkManual=true; render(); }
+    else if(a==='saveEv'){ await saveEvent(el.dataset.submit==='1'); }
+    else if(a==='cancelEv'){ const r=prompt('취소 사유를 입력하세요'); if(r){ const ev=evById(S.eventId); await api('saveEvent',{event_id:ev.event_id,expected_updated_at:ev.updated_at,patch:{status:'취소',cancel_reason:r}}); toast('행사를 취소했습니다'); S.draft=null; render(); } }
+    else if(a==='lock'){ const v=document.getElementById('lockAmt').value.replace(/[^\d]/g,''); await api('lockBudget',{event_id:S.eventId,amount:v}); toast('광고비를 확정했습니다'); render(); }
+    else if(a==='unlock'){ await api('lockBudget',{event_id:S.eventId,unlock:true}); toast('확정을 해제했습니다'); render(); }
+    else if(a==='saveAd'){ const tr=el.closest('tr'); const p={}; tr.querySelectorAll('[data-k]').forEach(x=>{ p[x.dataset.k]= /amount/.test(x.dataset.k)? x.value.replace(/[^\d]/g,'') : x.value; });
+      if(!el.dataset.id){ if(!p.media) return toast('매체를 선택하세요',true); p.event_id=S.eventId; }
+      const j=await api('saveAd',{ad_id:el.dataset.id||undefined,patch:p}); toast(j.warnings&&j.warnings.length?'저장했습니다 · 주의: '+j.warnings.join(', '):'저장했습니다', !!(j.warnings&&j.warnings.length)); render(); }
+    else if(a==='delAd'){ if(confirmSafe('이 매체를 삭제할까요?')){ await api('saveAd',{ad_id:el.dataset.id,delete:true}); toast('삭제했습니다'); render(); } }
+  } catch(err) { render(); }
+});
+function confirmSafe(m){ try { return window.confirm(m); } catch(e){ return true; } }
+document.addEventListener('submit', async e=>{
+  if(e.target.id!=='loginForm') return; e.preventDefault();
+  const pw=document.getElementById('pw').value; S.remember=document.getElementById('remember').checked;
+  try {
+    const j=await api('login',{team:S.loginTeam,password:pw,name:S.loginName||undefined});
+    S.token=j.token; sset('pa_token',j.token);
+    if(!S.remember){ lset('pa_team',''); lset('pa_name',''); }
+    if(j.data){ S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',j.team); lset('pa_name',j.name);} S.roster=null; }
+    else { S.roster=j.roster||[]; S.loginTeam=j.team; if(S.roster.indexOf(S.loginName)<0) S.loginName=''; }
+    render();
+  } catch(err){}
+});
+document.addEventListener('input', e=>{
+  const f=e.target.dataset && e.target.dataset.f; if(!f || !S.draft) return;
+  let v=e.target.value;
+  if(e.target.type==='datetime-local') v=v.replace('T',' ');
+  S.draft[f]=v;
+  if(f==='start_at' && !S.draft.end_at){ S.draft.end_at=v.slice(0,10)+' 23:59'; }
+  // 일정·체크리스트·포켓몬 영역만 다시 그리기(입력 중 포커스 유지)
+  if(['start_at','end_at','items_raw','main_item_raw','benefit_raw','pokemon_exposure','ad_start_at','channel','brand','event_name','target_sales','ad_wish_raw'].indexOf(f)>=0) softRender(e.target);
+});
+document.addEventListener('change', e=>{
+  const id=e.target.id;
+  if(id==='fChannel'){ S.channel=e.target.value; render(); }
+  else if(id==='fBrand'){ S.brand=e.target.value; render(); }
+  else if(id==='fCancel'){ S.showCancel=e.target.checked; render(); }
+  else if(e.target.dataset && e.target.dataset.f && S.draft){ const f=e.target.dataset.f; S.draft[f]=e.target.type==='datetime-local'?e.target.value.replace('T',' '):e.target.value; softRender(e.target); }
+});
+function softRender(target){
+  const key=target.dataset.f, pos=target.selectionStart, isRadio=target.type==='radio';
+  render();
+  if(isRadio) return;
+  const el=document.querySelector(`[data-f="${key}"]`);
+  if(el){ el.focus(); try{ if(pos!=null) el.setSelectionRange(pos,pos);}catch(e){} }
+}
+async function saveEvent(submit){
+  const isNew=S.view==='new'; const ev=isNew?null:evById(S.eventId);
+  const d=S.draft||{}; const patch={};
+  const fields=S.me.team==='마케팅'?ECOM_FIELDS.concat(MKT_EXTRA):ECOM_FIELDS;
+  fields.forEach(k=>{ if(d[k]===undefined) return; if(ev && String(ev[k]??'')===String(d[k]??'')) return;
+    let v=d[k]; if(k==='target_sales'||k==='req_budget') v=String(v).replace(/[^\d]/g,''); patch[k]=v; });
+  const payload={patch, submit};
+  if(ev){ payload.event_id=ev.event_id; payload.expected_updated_at=ev.updated_at; }
+  const j=await api('saveEvent',payload);
+  if(j.missing && j.missing.length) toast('임시저장했습니다. 비어 있는 항목: '+j.missing.join(', '), true);
+  else toast(submit?'등록을 완료했습니다'+(j.late?' (등록 기한 미달로 표시됩니다)':''):'저장했습니다');
+  S.draft=null; S.view='event'; S.eventId=j.saved; S.tab='info'; render(); window.scrollTo(0,0);
+}
+function logout(silent){ if(S.token && !silent) api('logout',{}).catch(()=>{}); S.token=''; sset('pa_token',''); S.me=null; S.data=null; S.roster=null; S.view='pipeline'; render(); }
+
+// ===== 시작 =====
+(async function init(){
+  render();
+  if(S.token){ try{ const j=await api('bootstrap',{}); S.me=j.data.me; render(); } catch(e){ S.token=''; sset('pa_token',''); render(); } }
+})();
+// 5분마다 새로고침(입력 중이 아닐 때)
+setInterval(async()=>{ if(S.token && S.me && !S.draft && document.visibilityState==='visible'){ try{ await api('bootstrap',{}); render(); }catch(e){} } }, 300000);
+</script>
+</body>
+</html>
