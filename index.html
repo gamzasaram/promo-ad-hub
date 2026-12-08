@@ -156,6 +156,9 @@ label.f .help{font-weight:400;font-size:13px;color:var(--muted)}
 .g2w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:760px){.g2w{grid-template-columns:minmax(0,1fr)}}
 .side{position:sticky;top:0;height:100vh;overflow:auto;flex:0 0 220px;max-width:220px}.main{max-width:1600px;margin:0 auto;gap:16px}.card{box-shadow:0 1px 3px #172a4310}.taskrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line2);padding:12px 8px;white-space:normal}.taskrow:hover{background:#f2f7fc}.tasksub{display:block;margin-top:3px}.nav:hover:not(.on){background:var(--brandbg)}.tabs{background:#fff;border-radius:8px 8px 0 0}.ev.other{opacity:1}.tblwrap tr:hover td{background:#f2f7fc}@media(max-width:760px){.side{position:static;height:auto;flex:1 1 100%;max-width:none}.side nav{flex-direction:row!important;flex-wrap:wrap}.side .nav{width:auto}.main{width:100%}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.taskrow{flex-wrap:wrap}.steps li.arw{display:none}}
+
+.field-title{display:block;line-height:1.4}.field-title .req{display:inline;margin-left:3px}#checkBox .chip{flex-shrink:0}.et-section{min-width:0}.et-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.et-grid{display:grid;min-height:32px;position:relative}.et-row{display:grid;grid-template-columns:260px minmax(0,1fr);border-top:1px solid var(--line);min-height:94px}.et-name{position:sticky;left:0;z-index:3;background:#fff;border:0;border-right:1px solid var(--line);padding:12px;text-align:left;color:var(--brand)}.et-eventname{display:flex;flex-direction:column;gap:5px;align-items:flex-start;font:inherit;cursor:pointer}.et-eventname small{color:var(--muted);font-size:12px}.et-head{font-weight:700}.et-date{text-align:center;padding:6px 0;border-right:1px solid var(--line2);font-weight:700}.et-date small{display:block;font-weight:400;font-size:11px}.et-cell{border-right:1px solid var(--line2);min-height:32px}.et-off{background:#f4f5f7}.et-today{background:#e3f4ff;border-left:1px solid #009CE1}.et-bar{z-index:1;margin:3px 2px;border:0;border-radius:5px;padding:4px 6px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;color:#fff;font-size:12px;cursor:pointer}.et-event{background:#004A98}.et-live{background:#0F8F86}.et-ad{background:#6E56CF}.et-due{background:#C08A1E}.et-late{background:#B42318}.et-tracks{display:flex;flex-direction:column;justify-content:center;padding:5px 0}.et-tracks .et-grid{flex:1}.et-scroll:focus-within{outline:1px solid var(--brand)}
+
 </style>
 </head>
 <body>
@@ -189,7 +192,7 @@ const CLOSED = ['확인완료','협의완료'];
 const S = {
   token: sget('pa_token'), me: null, data: null, roster: null,
   view: 'home', eventId: null, tab: 'prog', edit: '',
-  mine: false, quick: '', channel: '', brand: '', mode: 'table', showCancel: false, showFilter: false, showEnded: false,
+  mine: false, quick: '', channel: '', brand: '', mode: 'timeline', showCancel: false, showFilter: false, showEnded: false,
   tlStart: null, draft: null, busy: false, log: null,
   kind: '기획안', ver: 0, page: 1, pendingPin: null, selFb: '', pending: [], img: {}, adEdit: '',
   loginTeam: lget('pa_team') || '', loginName: lget('pa_name') || '', remember: true
@@ -401,7 +404,7 @@ function proofView(){
   if(x.mode==='start'){
     const c=[[['최종확정','집행중','종료'].indexOf(ev.status)>=0,'소재 최종 확정','최종 확정 후에 시작 확인할 수 있어요'],[!!ev.landing_url,'랜딩 URL','조건·광고 탭에서 랜딩 URL을 먼저 넣어주세요'],[ev.review_needed!=='Y'||ev.review_status==='완료','포켓몬 감수','감수 완료 처리가 먼저 필요해요']].filter((c,i)=>i!==2||ev.review_needed==='Y');
     block=c.some(z=>!z[0]);
-    pre=`<ul class="chk">${c.map(z=>`<li><span class="chip ${z[0]?'ok':'r'}" style="width:24px;justify-content:center;padding:3px 0">${z[0]?'✓':'!'}</span><span><b>${z[1]}</b>${z[0]?'':' — '+z[2]}</span></li>`).join('')}</ul>`;
+    pre=`<ul class="chk">${c.map(z=>`<li><span class="chip ${z[0]?'ok':'r'}" style="width:22px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0">${z[0]?'✓':'!'}</span><span><b>${z[1]}</b>${z[0]?'':' — '+z[2]}</span></li>`).join('')}</ul>`;
   }
   const ev2 = x.mode==='stop' ? '' : `<div style="background:#F4F6FA;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
       ${x.mode==='review'?'<b>감수 승인 메일이나 메시지를 캡처해서 붙여주세요 (필수)</b>':`<b>아래 중 하나만 있으면 돼요</b><ul style="margin:0;padding-left:18px;line-height:1.7"><li>실제로 광고가 뜬 화면 캡처 (앱·웹에서 찍은 것)</li><li>대행사·매체 담당자의 "집행 시작" 메시지나 메일 캡처</li><li>캠페인 이름이나 ID (아래 칸에 적기)</li></ul>`}
@@ -494,7 +497,7 @@ function pipelineView(){
   const lists = S.data.settings.lists;
   const qb=(k,t,n,col)=>`<button class="stat${S.quick===k?' on':''}" data-act="quick" data-q="${k}" aria-pressed="${S.quick===k}" ${n===0?'disabled':''}><b style="color:${n?col:'#9AA3AF'}">${n}</b><span>${t}</span></button>`;
   return `<div class="row"><h1>전체 행사</h1><span class="grow"></span>
-    <form id="searchEvents" class="row"><input name="q" aria-label="행사 검색" placeholder="행사명 · 채널 · 담당자 검색" value="${esc(S.query||'')}" style="width:260px;max-width:100%"><button class="btn">검색</button><button type="button" class="btn" data-act="clearSearch">초기화</button></form><div class="seg"><button class="btn${S.mode==='board'?' pri':''}" data-act="mode" data-m="board">보드</button><button class="btn${S.mode==='table'?' pri':''}" data-act="mode" data-m="table">표</button></div></div>
+    <form id="searchEvents" class="row"><input name="q" aria-label="행사 검색" placeholder="행사명 · 채널 · 담당자 검색" value="${esc(S.query||'')}" style="width:260px;max-width:100%"><button class="btn">검색</button><button type="button" class="btn" data-act="clearSearch">초기화</button></form><div class="seg"><button class="btn${S.mode==='timeline'?' pri':''}" data-act="mode" data-m="timeline">일정 타임라인</button><button class="btn${S.mode==='board'?' pri':''}" data-act="mode" data-m="board">파이프라인</button><button class="btn${S.mode==='table'?' pri':''}" data-act="mode" data-m="table">목록</button></div></div>
   <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
     <div class="row" style="gap:12px;align-items:stretch">
       <div style="display:flex;flex-direction:column;justify-content:center;padding-right:8px;min-width:170px"><span class="muted small">${esc(S.me.team)} · ${esc(S.me.name)}님, 안녕하세요</span><span style="font-size:20px;font-weight:700">오늘 챙길 행사예요 ${info('숫자를 누르면 그 행사만 모아 보여드려요. 다시 누르면 전체가 보여요.','숫자 버튼 설명')}</span></div>
@@ -512,10 +515,34 @@ function pipelineView(){
       <label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="fCancel" ${S.showCancel?'checked':''} style="width:18px;min-height:0;margin:0"> 취소된 행사 포함</label></div>`:''}
     ${S.quick==='check'?`<div style="border-top:1px solid var(--line2);padding-top:12px;display:flex;flex-direction:column;gap:6px">${myAlerts().map(a=>`<button data-act="open" data-id="${esc(a.event_id)}" class="row" style="background:none;border:0;padding:4px 0;text-align:left;gap:8px"><span class="chip ${a.level==='red'?'r':a.level==='yellow'?'y':'n'}">${a.level==='red'?'급해요':a.level==='yellow'?'확인해 주세요':'참고'}</span><span><b>${esc(a.event_name)}</b> — ${esc(a.msg)}</span></button>`).join('')}</div>`:''}
   </div>
-  ${calStrip()}
-  ${S.mode==='board' ? boardView(evs) : tableView(evs)}
+  <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="fEnded" ${S.showEnded?'checked':''} style="width:18px;min-height:0;margin:0"> 종료 행사 포함</label><span class="grow"></span><span class="muted small">${evs.filter(e=>S.showEnded||e.status!=='종료').length}건 · 필터 적용</span></div>
+  ${S.mode==='timeline' ? eventTimeline(evs.filter(e=>S.showEnded||e.status!=='종료')) : (calStrip()+(S.mode==='board'?boardView(evs):tableView(evs.filter(e=>S.showEnded||e.status!=='종료'))))}
   <div class="row muted small" style="gap:4px">카드 보는 법 ${info('파란 테두리 = 제가 할 차례 · 빨간 테두리 = 마감이 지난 행사 · 흐린 카드 = 다른 분이 확인 중 · 초록 "광고 ON" = 마케팅팀이 광고 시작을 확인한 행사. 카드 오른쪽 위 ⋯ 를 누르면 취소·삭제할 수 있어요.','카드 보는 법')}</div>`;
 }
+function eventTimeline(events){
+  const t=today(), m=S.eventMonth||t, start=new Date(m.getFullYear(),m.getMonth(),1), end=new Date(m.getFullYear(),m.getMonth()+1,0), n=end.getDate();
+  const span=(a,b)=>{a=day(a);b=day(b);if(!a||!b||b<a||b<start||a>end)return null;return [Math.max(0,diff(a,start)),Math.min(n-1,diff(b,start))];};
+  const cols=`260px repeat(${n},minmax(34px,1fr))`;
+  const grid=(content)=>`<div class="et-grid" style="grid-template-columns:${cols}">${content}</div>`;
+  const cells=Array.from({length:n},(_,i)=>{const d=addD(start,i);return `<span class="et-cell ${fd(d)===fd(t)?'et-today':''} ${isOff(d)?'et-off':''}" style="grid-column:${i+2};grid-row:1"></span>`;}).join('');
+  const header=grid(`<div class="et-name et-head" style="grid-column:1;grid-row:1">행사 / 진행 단계</div>`+Array.from({length:n},(_,i)=>{const d=addD(start,i);return `<div class="et-date ${fd(d)===fd(t)?'et-today':''} ${isOff(d)?'et-off':''}" style="grid-column:${i+2};grid-row:1">${i+1}<small>${'일월화수목금토'[d.getDay()]}</small></div>`;}).join(''));
+  const rows=[], unscheduled=[];
+  for(const e of events){
+    const es=span(e.start_at,e.end_at), ads=adInfo(e).ads, ranges=ads.map(a=>({a,s:span(a.ad_start_at||e.ad_start_at,a.ad_end_at||e.ad_end_at)})).filter(x=>x.s);
+    const fallback=!ads.length?span(e.ad_start_at,e.ad_end_at):null;
+    const due=e._stage&&day(e._stage.due), ds=due?span(due,due):null;
+    if(!es&&!ranges.length&&!fallback&&!ds){if(!day(e.start_at)||!day(e.end_at))unscheduled.push(e);continue;}
+    const bar=(r,cls,label,sub)=>r?`<button class="et-bar ${cls}" style="grid-column:${r[0]+2}/${r[1]+3};grid-row:1" data-act="open" data-id="${esc(e.event_id)}" title="${esc(label+' '+sub)}">${esc(label)}</button>`:'';
+    const track=(content)=>grid(content).replace('260px repeat','0px repeat');
+    const tracks=[track(cells+bar(es,'et-event','행사',md(e.start_at)+' ~ '+md(e.end_at)))];
+    ranges.forEach(({a,s})=>tracks.push(track(cells+bar(s,a.status==='집행중'?'et-live':'et-ad',a.media||'광고',a.status||'계획'))));
+    if(fallback)tracks.push(track(cells+bar(fallback,'et-ad','광고 예정','계획 기간')));
+    if(ds)tracks.push(track(cells+bar(ds,level(e._stage.due)==='r'?'et-late':'et-due','마감',e._stage.due)));
+    rows.push(`<div class="et-row"><button class="et-name et-eventname" data-act="open" data-id="${esc(e.event_id)}"><b>${esc(e.event_name||'이름 없음')}</b><small>${esc(e.channel||'채널 미정')} · ${esc(e.brand||'')}</small><small>${esc(e.status||'')} ${e._stage?' · '+esc(e._stage.owner||''):''}</small>${adBadge(e)}</button><div class="et-tracks">${tracks.join('')}</div></div>`);
+  }
+  return `<section class="card sec et-section"><div class="row"><h2>${start.getFullYear()}년 ${start.getMonth()+1}월 행사 일정</h2><span class="grow"></span><button class="btn" data-act="eventMonth" data-d="-1">이전 달</button><button class="btn" data-act="eventMonth" data-d="0">이번 달</button><button class="btn" data-act="eventMonth" data-d="1">다음 달</button></div><div class="row small muted"><span>● 행사 기간</span><span style="color:#0F8F86">● 광고 집행 중</span><span style="color:#6E56CF">● 광고 계획/종료</span><span style="color:#C08A1E">● 단계 마감</span><span>막대를 누르면 행사 상세로 이동합니다.</span></div><div class="et-scroll"><div style="min-width:${260+n*34}px">${header}${rows.join('')||'<p class="muted" style="padding:20px">이 달에 표시할 일정이 없습니다.</p>'}</div></div>${unscheduled.length?`<div><h3>일정 미정 행사</h3>${unscheduled.map(e=>`<button class="btn" data-act="open" data-id="${esc(e.event_id)}">${esc(e.event_name||'이름 없음')}</button>`).join(' ')}</div>`:''}</section>`;
+}
+
 function calStrip(){
   const t=today(); const start=addD(t,-((t.getDay()+6)%7));
   const evs=(S.data.events||[]).filter(e=>e.status!=='취소' && (!S.mine||isMine(e)));
@@ -836,22 +863,22 @@ function ecomForm(ev){
     <section class="card sec">
       <h2>① 언제, 어디서 하는 행사인가요?</h2>
       ${!isNew?`<label class="f">이커머스 담당${sel('ecom_owner',R['이커머스'],'미지정')}</label>`:''}
-      <div class="g2w"><label class="f">판매 채널 ${R1}${sel('channel',L['채널'],'선택')}</label><label class="f">브랜드 ${R1}${sel('brand',L['브랜드'],'선택')}</label></div>
-      <div class="g2w"><label class="f">행사 시작 ${R1}<span class="help">시간을 모르면 그대로 두세요 (00:00)</span>${dt('start_at','00:00')}</label><label class="f">행사 종료 ${R1}<span class="help">시간을 모르면 그대로 두세요 (23:59)</span>${dt('end_at','23:59')}</label></div>
-      <label class="f">행사명 ${R1}<span class="help">채널에서 부르는 이름 그대로</span>${inp('event_name','예: 리빙컬리페스타')}</label>
+      <div class="g2w"><label class="f"><span class="field-title">판매 채널 ${R1}</span>${sel('channel',L['채널'],'선택')}</label><label class="f"><span class="field-title">브랜드 ${R1}</span>${sel('brand',L['브랜드'],'선택')}</label></div>
+      <div class="g2w"><label class="f"><span class="field-title">행사 시작 ${R1}</span><span class="help">시간을 모르면 그대로 두세요 (00:00)</span>${dt('start_at','00:00')}</label><label class="f"><span class="field-title">행사 종료 ${R1}</span><span class="help">시간을 모르면 그대로 두세요 (23:59)</span>${dt('end_at','23:59')}</label></div>
+      <label class="f"><span class="field-title">행사명 ${R1}</span><span class="help">채널에서 부르는 이름 그대로</span>${inp('event_name','예: 리빙컬리페스타')}</label>
       <div id="dueBox">${dueBox(d,isNew)}</div>
     </section>
     <section class="card sec">
       <h2>② 무엇을, 어떤 조건으로 파나요?</h2>
-      <label class="f">행사 품목 ${R1}<span class="help">자유롭게 적어주세요. 원문 그대로 저장됩니다</span>${ta('items_raw','예: 초고농축피죤 시그니처 1.3L 3종 (포켓몬)')}</label>
+      <label class="f"><span class="field-title">행사 품목 ${R1}</span><span class="help">자유롭게 적어주세요. 원문 그대로 저장됩니다</span>${ta('items_raw','예: 초고농축피죤 시그니처 1.3L 3종 (포켓몬)')}</label>
       <label class="f">메인 홍보 품목<span class="help">광고에 가장 크게 보여줄 상품</span>${inp('main_item_raw','예: 초고농축피죤 시그니처 1.3L 3종 + 보온주머니')}</label>
-      <label class="f">핵심 혜택 · 할인 조건 ${R1}<span class="help">할인율, 최소 구매 금액, 증정품, 쿠폰 조건</span>${ta('benefit_raw','예: 최대 40% 할인 / 2만원 이상 구매 시 보온주머니 증정',3)}</label>
+      <label class="f"><span class="field-title">핵심 혜택 · 할인 조건 ${R1}</span><span class="help">할인율, 최소 구매 금액, 증정품, 쿠폰 조건</span>${ta('benefit_raw','예: 최대 40% 할인 / 2만원 이상 구매 시 보온주머니 증정',3)}</label>
       <div id="pkBox">${pkBox(d)}</div>
     </section>
     <section class="card sec">
       <h2>③ 목표와 광고 요청</h2>
-      <div class="g2"><label class="f">목표 매출 (행사 기간, 원) ${R1}<span class="help">숫자만 · 이 값으로 광고비가 추천돼요</span>${inp('target_sales','예: 50,000,000','inputmode="numeric" data-money="1"')}</label><label class="f">희망 광고 예산 (선택)<span class="help">원하는 금액이 있으면</span>${inp('req_budget','예: 3,000,000','inputmode="numeric" data-money="1"')}</label></div>
-      <label class="f">희망 광고 · 홍보 방식 ${R1}<span class="help">매체, 횟수, 시점 등</span>${ta('ad_wish_raw','예: 캐시워크 오픈 시 1회, 카카오모먼트')}</label>
+      <div class="g2"><label class="f"><span class="field-title">목표 매출 (행사 기간, 원) ${R1}</span><span class="help">숫자만 · 이 값으로 광고비가 추천돼요</span>${inp('target_sales','예: 50,000,000','inputmode="numeric" data-money="1"')}</label><label class="f">희망 광고 예산 (선택)<span class="help">원하는 금액이 있으면</span>${inp('req_budget','예: 3,000,000','inputmode="numeric" data-money="1"')}</label></div>
+      <label class="f"><span class="field-title">희망 광고 · 홍보 방식 ${R1}</span><span class="help">매체, 횟수, 시점 등</span>${ta('ad_wish_raw','예: 캐시워크 오픈 시 1회, 카카오모먼트')}</label>
       <label class="f">랜딩 URL<span class="help">몰라도 됩니다 · 광고 3일 전부터 알려드려요 · 광고를 켜기 전에는 꼭 필요해요</span>${inp('landing_url','https://')}</label>
       <label class="f">기타 요청사항${ta('request_raw','예: 행사 첫날 집중 홍보')}</label>
     </section>
@@ -885,12 +912,12 @@ function checkBox(d, ev){
   const done=k=> k==='start_at' ? !!(d.start_at&&d.end_at) : String(d[k]==null?'':d[k]).trim()!=='';
   const pkOk=!pk || d.pokemon_exposure==='예' || d.pokemon_exposure==='아니오';
   const left=REQS.filter(([k])=>!done(k)).length+(pkOk?0:1);
-  const li=(ok,t)=>`<li class="row" style="gap:8px;font-size:15px"><span class="chip ${ok?'ok':'n'}" style="width:24px;justify-content:center;padding:3px 0" aria-hidden="true">${ok?'✓':''}</span><span class="${ok?'':'muted'}">${t}</span></li>`;
+  const li=(ok,t)=>`<li class="row" style="gap:8px;font-size:15px"><span class="chip ${ok?'ok':'n'}" style="width:22px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0" aria-hidden="true">${ok?'✓':'○'}</span><span class="${ok?'':'muted'}">${t}</span></li>`;
   const draftLike = isNew || ev.status==='임시저장';
-  return `<h3>${draftLike?`필수 항목 ${REQS.length+(pk?1:0)-left} / ${REQS.length+(pk?1:0)} 채웠어요`:'바꾼 내용 저장'}</h3>
+  return `<h3>${draftLike?`필수 항목 ${REQS.length+(pk?1:0)-left} / ${REQS.length+(pk?1:0)}`:'바꾼 내용 저장'}</h3>
     ${draftLike?`<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">${REQS.map(([k,t])=>li(done(k),t)).join('')}${pk?li(pkOk,'포켓몬 노출 답변'):''}</ul>
-    <button class="btn pri big" data-act="saveEv" data-submit="1" ${left>0?'disabled':''}>${left>0?left+'개만 더 채우면 등록할 수 있어요':'등록 완료하기'}</button>
-    <p class="hint" style="margin:0">${left>0?'필수 항목을 다 채우면 버튼이 켜져요':'누르면 마케팅팀에 메일이 가고, 기획안 작성이 시작돼요'}</p>
+    <button class="btn pri big" data-act="saveEv" data-submit="1" ${left>0?'disabled':''}>등록 완료하기</button>
+    <p class="hint" style="margin:0">${left>0?'미입력 필수 항목을 모두 입력해 주세요.':'누르면 마케팅팀에 메일이 가고, 기획안 작성이 시작돼요'}</p>
     <button class="btn" style="min-height:46px" data-act="saveEv" data-submit="0">임시저장</button>
     <p class="hint" style="margin:0">임시저장${tip('임시저장','아직 등록 전이라 다른 팀에 알림이 가지 않아요. 나중에 이어서 채울 수 있어요.')}은 다른 팀에 알리지 않고 저장만 해요</p>`
     :`<button class="btn pri big" data-act="saveEv" data-submit="0">변경 저장</button>`}
@@ -1248,6 +1275,7 @@ document.addEventListener('click', async e=>{
     else if(a==='tab'){ S.tab=el.dataset.t; S.draft=null; S.edit=''; render(); }
     else if(a==='todo'){ S.tab=el.dataset.tab; if(el.dataset.kind){ S.kind=el.dataset.kind; S.ver=0; S.page=1; } const ev0=evById(S.eventId); if(S.tab==='cond' && ev0 && ev0.status==='임시저장') S.edit='ecom'; render(); const t=document.getElementById(S.tab==='prog'?'drop':(S.edit==='ecom'?'evForm':'adsSec'))||document.querySelector('.tabs'); t&&t.scrollIntoView&&t.scrollIntoView({behavior:'smooth',block:'center'}); }
     else if(a==='edit'){ S.edit=el.dataset.s; S.draft=null; render(); }
+    else if(a==='eventMonth'){ const t=S.eventMonth||today(); const n=Number(el.dataset.d); S.eventMonth=n?new Date(t.getFullYear(),t.getMonth()+n,1):today(); S.dayF=''; render(); }
     else if(a==='mode'){ S.mode=el.dataset.m; render(); }
     else if(a==='mine'){ S.mine=el.dataset.v==='1'; render(); }
     else if(a==='quick'){ S.quick = S.quick===el.dataset.q ? '' : el.dataset.q; if(!el.dataset.q) S.dayF=''; render(); }
@@ -1406,6 +1434,7 @@ document.addEventListener('change', e=>{
   else if(id==='schType' && S.cal){ S.cal.schType=t.value; }
   else if(id==='fChannel'){ S.channel=t.value; render(); }
   else if(id==='fBrand'){ S.brand=t.value; render(); }
+  else if(id==='fEnded'){ S.showEnded=t.checked; render(); }
   else if(id==='fCancel'){ S.showCancel=t.checked; render(); }
   else if(t.dataset && (t.dataset.fd||t.dataset.ft) && S.draft){ syncDT(t); updateParts(); }
   else if(t.dataset && t.dataset.f && S.draft){ S.draft[t.dataset.f]=t.type==='datetime-local'?t.value.replace('T',' '):t.value; updateParts(); }
