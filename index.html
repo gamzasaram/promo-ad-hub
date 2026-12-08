@@ -69,6 +69,13 @@ label.f .help{font-weight:400;font-size:13px;color:var(--muted)}
 .toast{position:fixed;right:20px;bottom:20px;max-width:440px;background:var(--ink);color:#fff;padding:14px 16px;border-radius:10px;font-size:15px;line-height:1.6;z-index:50;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 .toast.err{background:#B42318}
 .busy{position:fixed;top:0;left:0;right:0;height:3px;background:var(--ec);z-index:60;animation:b 1s linear infinite}
+.busyov{position:fixed;inset:0;background:rgba(244,245,247,.55);z-index:59;display:flex;align-items:center;justify-content:center}
+.busyov div{background:var(--ink);color:#fff;padding:14px 22px;border-radius:12px;font-weight:700;display:flex;gap:10px;align-items:center}
+.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:40;display:flex;flex-direction:column}
+.drawer .it{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-bottom:1px solid var(--line2);text-align:left;background:none;border-left:0;border-right:0;border-top:0;width:100%}
+.drawer .it.new{background:#FFFBF2}
 @keyframes b{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
 .tl-track{position:relative;flex:1;min-width:560px}
 .kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 14px;align-items:start}
@@ -136,7 +143,7 @@ function mdt(s){ const d=pd(s); return d ? md(s)+' '+String(d.getHours()).padSta
 function today(){ return day(S.data && S.data.today ? S.data.today : new Date()); }
 function diff(a,b){ return Math.round((day(a)-day(b))/86400000); }
 function addD(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-function subB(d,n){ let x=new Date(d); while(n>0){ x=addD(x,-1); const w=x.getDay(); if(w!==0&&w!==6) n--; } return x; }
+function subB(d,n){ let x=new Date(d); while(n>0){ x=addD(x,-1); if(!isOff(x)) n--; } return x; }
 function toLocalInput(s){ const d=pd(s); return d ? fd(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') : ''; }
 function dueChip(due){
   const d = day(due); if(!d) return '<span class="chip n">기한 없음</span>';
@@ -166,7 +173,13 @@ async function api(action, payload){
     throw e;
   } finally { S.busy = false; paintBusy(); }
 }
-function paintBusy(){ let b=document.getElementById('busy'); if(S.busy && !b){ b=document.createElement('div'); b.id='busy'; b.className='busy'; document.body.appendChild(b);} if(!S.busy && b) b.remove(); }
+let busyTimer;
+function paintBusy(){
+  let b=document.getElementById('busy'); if(S.busy && !b){ b=document.createElement('div'); b.id='busy'; b.className='busy'; document.body.appendChild(b);} if(!S.busy && b) b.remove();
+  clearTimeout(busyTimer); const ov=document.getElementById('busyov');
+  if(S.busy && !ov && !S.quiet){ busyTimer=setTimeout(()=>{ if(!S.busy||document.getElementById('busyov')) return; const o=document.createElement('div'); o.id='busyov'; o.className='busyov'; o.setAttribute('role','status'); o.innerHTML='<div><span class="spin" aria-hidden="true"></span>처리 중…</div>'; document.body.appendChild(o); }, 250); }
+  if(!S.busy && ov) ov.remove();
+}
 let toastTimer;
 function toast(msg, err){ let t=document.getElementById('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t);} t.className='toast'+(err?' err':''); t.textContent=msg; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.remove(), err?6500:3500); }
 
@@ -178,7 +191,6 @@ function teamsOf(st){ return st ? String(st.owner||'').split('·').filter(Boolea
 function isMyTurn(ev){
   const st = ev._stage; if(!st) return false;
   if (teamsOf(st).indexOf(S.me.team) < 0) return false;
-  if (st.stage==='기획안 합의' && approvedBy(ev.event_id,'기획안',latestVer(ev.event_id,'기획안'),S.me.team)) return false;
   const nm = nameFor(ev, S.me.team);
   return !nm || nm === S.me.name;
 }
@@ -210,7 +222,7 @@ function filtered(){
 function filesOf(id, kind, ver){ return (S.data.files||[]).filter(f=>f.event_id===id && f.kind===kind && (!ver || Number(f.version)===Number(ver))).sort((a,b)=>a.page_no-b.page_no); }
 function latestVer(id, kind){ return (S.data.files||[]).filter(f=>f.event_id===id && f.kind===kind).reduce((m,f)=>Math.max(m,Number(f.version)||0),0); }
 function approval(id, stage, ver, team){ const l=(S.data.approvals||[]).filter(a=>a.event_id===id && a.stage===stage && Number(a.version)===Number(ver) && a.team===team); return l[l.length-1]; }
-function approvedBy(id, stage, ver, team){ const a=approval(id,stage,ver,team); return !!(a && a.decision==='승인'); }
+function approvedBy(id, stage, ver, team){ const a=approval(id,stage,ver,team); if(!(a && a.decision==='승인')) return false; if(stage!=='기획안'){ const ev=evById(id); if(ev && ev.cond_changed_at && String(a.at)<=String(ev.cond_changed_at)) return false; } return true; }
 function rootsOf(id, kind, ver){ return (S.data.feedback||[]).filter(f=>f.event_id===id && !f.parent_id && f.kind===kind && (kind==='전체' || Number(f.version)===Number(ver))); }
 function repliesOf(fid){ return (S.data.feedback||[]).filter(f=>f.parent_id===fid); }
 
@@ -224,14 +236,16 @@ function render(){
   else if (S.view==='event') body = eventView();
   else if (S.view==='new') body = newView();
   else body = soonView(S.view);
-  app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>`;
+  app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>${S.showNotice?noticeView():''}`;
   if (S.view==='event' && S.tab==='prog') loadImages();
 }
 function sideView(){
   const n = (S.data.events||[]).filter(isMyTurn).length;
   const items=[['pipeline','파이프라인',n],['timeline','일정'],['budget','예산'],['results','결과'],['settings','설정']];
+  const unread=unreadCount();
   return `<aside class="side">
-  <div style="font-weight:700;font-size:17px;padding:4px 12px 16px">행사 광고 통합관리</div>
+  <div style="font-weight:700;font-size:17px;padding:4px 12px 12px">행사 광고 통합관리</div>
+  <button class="btn" data-act="notice" style="justify-content:space-between;display:flex;align-items:center;margin-bottom:10px" aria-expanded="${!!S.showNotice}">알림${unread?`<span class="chip r">${unread}</span>`:'<span class="muted small">새 알림 없음</span>'}</button>
   <nav aria-label="주 메뉴" style="display:flex;flex-direction:column;gap:2px">
   ${items.map(([k,t,b])=>`<button class="nav${S.view===k||(k==='pipeline'&&S.view==='event')?' on':''}" data-act="go" data-v="${k}">${t}${b?`<span class="chip r" style="margin-left:auto">${b}</span>`:''}</button>`).join('')}
   </nav>
@@ -240,6 +254,16 @@ function sideView(){
     <span class="muted small">로그인</span>${teamTag(S.me.team)}<strong>${esc(S.me.name)}</strong>
     <div class="row" style="gap:6px"><button class="btn" data-act="changeName">이름 바꾸기</button><button class="btn" data-act="logout">로그아웃</button></div>
   </div></aside>`;
+}
+
+// --- 알림 ---
+function seenKey(){ return 'pa_seen_'+(S.me&&S.me.name||''); }
+function unreadCount(){ const seen=lget(seenKey()); return (S.data.notices||[]).filter(n=>!seen || String(n.at)>seen).length; }
+function noticeView(){
+  const seen=S.noticeSeen||'';
+  const l=S.data.notices||[];
+  return `<aside class="drawer" role="dialog" aria-label="알림"><div class="row" style="padding:14px 16px;border-bottom:1px solid var(--line)"><h2>알림</h2><span class="grow"></span><button class="btn" data-act="notice">닫기</button></div>
+  <div style="overflow-y:auto;flex:1">${l.map(n=>{ const ev=evById(n.event_id); return `<button class="it ${!seen||String(n.at)>seen?'new':''}" data-act="open" data-id="${esc(n.event_id)}"><span class="muted small">${esc(String(n.at).slice(5))} · ${esc(n.by)}</span><b>${esc(ev?ev.event_name:n.event_id)}</b><span>${esc(n.msg)}</span></button>`; }).join('') || '<p class="muted" style="padding:16px">아직 알림이 없어요</p>'}</div></aside>`;
 }
 
 // --- 로그인 ---
@@ -355,7 +379,7 @@ function timelineView(){
 // --- 행사 룸 ---
 const STEPS=[['등록','due_register',['임시저장']],['기획안','due_plan_upload',['등록완료']],['기획안 합의','due_plan_agree',['기획안작성']],['디자인·시안','due_draft',['기획안합의','디자인작업']],['시안 확인','due_final',['시안검토']],['집행','ad_start_at',['최종확정','집행중']],['종료','end_at',['종료']]];
 function stepState(ev, i){ if(ev.status==='취소') return ''; const cur=STEPS.findIndex(s=>s[2].indexOf(ev.status)>=0); return i<cur?'done':(i===cur?'now':''); }
-const TODO_BTN={'행사 등록':['등록 마저 하기','cond'],'기획안 업로드':['기획안 올리기','prog','기획안'],'기획안 합의':['기획안 검토·승인','prog','기획안'],'디자인 접수':['작업 가능일 입력','prog','시안'],'시안 제출':['시안 올리기','prog','시안'],'시안 수정':['수정 시안 올리기','prog','시안'],'시안 피드백·승인':['시안 검토·승인','prog','시안'],'표기 확인':['가격·혜택 표기 확인','prog','시안'],'최종 확정':['최종 확정하기','prog','시안']};
+const TODO_BTN={'행사 등록':['등록 마저 하기','cond'],'기획안 작성':['기획안 올리기','prog','기획안'],'기획안 수정·확인 요청':['기획안 수정·확인 요청','prog','기획안'],'기획안 검토':['기획안 검토하기','prog','기획안'],'디자인 접수':['작업 가능일 입력','prog','시안'],'시안 작업':['시안 올리기','prog','시안'],'시안 수정·확인 요청':['시안 수정·확인 요청','prog','시안'],'시안 검토':['시안 검토하기','prog','시안'],'조건 변경 — 시안 재확인':['시안 다시 확인','prog','시안'],'표기 확인':['가격·혜택 표기 확인','prog','시안'],'최종 확정':['최종 확정하기','prog','시안']};
 function todoBar(ev){
   const st=ev._stage;
   if(ev.status==='취소') return `<div class="todo wait"><span class="chip n">취소됨</span><span>${esc(ev.cancel_reason||'')}</span></div>`;
@@ -366,8 +390,10 @@ function todoBar(ev){
   }
   const mine=isMyTurn(ev); const b=TODO_BTN[st.stage]||['열기','prog'];
   const names=teamsOf(st).map(t=>who(t,nameFor(ev,t))).join(' ');
-  if(mine) return `<div class="todo" role="region" aria-label="지금 할 일"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;opacity:.8">지금 내가 할 일</span><span style="font-size:20px;font-weight:700">${esc(st.stage)}</span></div><span>${dueChip(st.due)}</span><span class="grow"></span><button class="btn big" style="background:#fff;color:var(--ink);border-color:#fff" data-act="todo" data-tab="${b[1]}" data-kind="${b[2]||''}">${b[0]} →</button></div>`;
-  return `<div class="todo wait"><div style="display:flex;flex-direction:column;gap:2px"><span class="muted small">지금 단계</span><span style="font-size:18px;font-weight:700">${esc(st.stage)}</span></div><span>${names} 차례</span>${dueChip(st.due)}<span class="grow"></span><span class="muted small">내 차례가 되면 여기에 버튼이 나타나요</span></div>`;
+  const note = ev.ball_note ? `<div style="flex-basis:100%;font-size:14px;${mine?'opacity:.9':''}">메모: ${esc(ev.ball_note)}</div>` : '';
+  const changed = ev.cond_changed_at && ev.status==='시안검토' ? `<div class="card" style="padding:12px 16px;border:2px solid #E5372A;background:#FEF3F2;margin-bottom:8px"><b style="color:#A3180D">확정 후 행사 조건이 바뀌었어요 (${esc(String(ev.cond_changed_at).slice(5))})</b> — 바뀐 내용이 시안에 반영됐는지 다시 확인해야 합니다.</div>` : '';
+  if(mine) return changed+`<div class="todo" role="region" aria-label="지금 할 일"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;opacity:.8">지금 내가 할 일</span><span style="font-size:20px;font-weight:700">${esc(st.stage)}</span></div><span>${dueChip(st.due)}</span><span class="grow"></span><button class="btn big" style="background:#fff;color:var(--ink);border-color:#fff" data-act="todo" data-tab="${b[1]}" data-kind="${b[2]||''}">${b[0]} →</button>${note}</div>`;
+  return changed+`<div class="todo wait"><div style="display:flex;flex-direction:column;gap:2px"><span class="muted small">지금 단계</span><span style="font-size:18px;font-weight:700">${esc(st.stage)}</span></div><span>${names} 차례</span>${dueChip(st.due)}<span class="grow"></span><span class="muted small">내 차례가 되면 메일과 알림으로 알려드려요</span>${note}</div>`;
 }
 function eventView(){
   const ev=evById(S.eventId); if(!ev) return '<p>행사를 찾을 수 없습니다. <a href="#" data-act="go" data-v="pipeline">파이프라인으로</a></p>';
@@ -442,9 +468,11 @@ function mktForm(ev){
 
 // --- 이커머스 입력 폼 (새 등록 + 수정 공용) ---
 function detectPk(t){ const kws=String(S.data.settings.params.pokemon_keywords||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean); const s=String(t||'').toLowerCase(); return kws.some(k=>s.indexOf(k)>=0); }
+function isOff(d){ const w=d.getDay(); return w===0||w===6||(S.data.settings.holidays||[]).indexOf(fd(d))>=0; }
+function prevBiz(d){ let x=new Date(d); while(isOff(x)) x=addD(x,-1); return x; }
 function calcDues(adStart, review){
   const p=S.data.settings.params; const s=day(adStart); if(!s) return null;
-  const fin=addD(s,-2), draft=addD(fin,-(p.draft_buffer_days+(review?p.pokemon_review_days:0))), agree=addD(draft,-p.design_min_days), up=subB(agree,p.feedback_bdays), reg=addD(up,-p.plan_write_days);
+  const fin=prevBiz(addD(s,-2)), draft=prevBiz(addD(fin,-(p.draft_buffer_days+(review?p.pokemon_review_days:0)))), agree=prevBiz(addD(draft,-p.design_min_days)), up=subB(agree,p.feedback_bdays), reg=prevBiz(addD(up,-p.plan_write_days));
   return {fin,draft,agree,up,reg};
 }
 const REQS=[['channel','판매 채널'],['brand','브랜드'],['event_name','행사명'],['start_at','행사 기간'],['items_raw','행사 품목'],['benefit_raw','핵심 혜택'],['target_sales','목표 매출'],['ad_wish_raw','희망 광고 방식']];
@@ -579,6 +607,8 @@ function uploadPanel(ev,kind,lv){
     <div class="sechead"><h2>${lv?kind+' 새 버전(v'+(lv+1)+') 올리기':kind+' 올리기'}</h2><span class="muted small">${kind==='기획안'?'PPT 장표를 캡처해서':'시안 이미지를'} 붙여넣으세요</span></div>
     <div class="drop" id="drop"><b>Win+Shift+S로 캡처 → 여기서 Ctrl+V</b><br><span class="muted small">또는 이미지를 끌어다 놓기 · </span><button class="btn" data-act="pickFile" style="min-height:36px">파일 선택</button></div>
     ${S.pending.length?`<div class="thumbs">${S.pending.map((p,i)=>`<span style="position:relative;flex:0 0 120px"><img src="${p.dataUrl}" alt="${i+1}장" style="width:120px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><button class="btn" data-act="unpend" data-i="${i}" aria-label="${i+1}장 빼기" style="position:absolute;top:2px;right:2px;min-height:26px;padding:0 8px">×</button></span>`).join('')}</div>
+    <label class="row" style="gap:8px;font-size:15px"><input type="checkbox" id="reqReview" checked style="width:18px;height:18px;min-height:0;margin:0"> 올리고 바로 <b>${kind==='기획안'?'이커머스':'마케팅'}</b>에 확인 요청 보내기 (메일 발송)</label>
+    <input id="reqNote" placeholder="확인 요청 메모 (선택) · 예: 2장 혜택 문구 위주로 봐주세요">
     <div class="row"><button class="btn pri big" data-act="upload">${S.pending.length}장을 v${lv+1}로 올리기</button><button class="btn" data-act="clearPend">비우기</button></div>`:''}
   </section>`;
 }
@@ -593,24 +623,40 @@ function designPanel(ev){
     ${canD && d.status!=='완료'?`<div class="row" style="align-items:flex-end"><label class="f" style="flex:1 1 160px">시안 가능일<input type="date" id="pDraft" value="${esc(d.promise_draft||'')}"></label><label class="f" style="flex:1 1 160px">최종 가능일<input type="date" id="pFinal" value="${esc(d.promise_final||'')}"></label><button class="btn pri" data-act="savePromise" data-id="${esc(d.req_id)}" style="min-height:46px">${d.status==='대기'?'접수하고 날짜 저장':'날짜 저장'}</button></div>`:''}
   </section>`;
 }
+function hbtn(type,label,opts){ opts=opts||{}; return `<button class="btn ${opts.pri?'pri big':''}" data-act="handoff" data-type="${type}" data-ask="${esc(opts.ask||'')}" data-done="${esc(opts.done||'보냈습니다')}" ${opts.dis?'disabled':''}>${label}</button>`; }
+function abtn(stage,dec,label,pri,dis){ return `<button class="btn ${pri?'pri big':''}" data-act="approve" data-stage="${stage}" data-dec="${dec}" ${dis?'disabled':''}>${label}</button>`; }
 function approvalBar(ev,kind,lv){
-  if(S.ver!==lv) return '';
+  if(S.ver!==lv || ev.status==='취소') return '';
   const open=rootsOf(ev.event_id,kind,lv).filter(r=>CLOSED.indexOf(r.status)<0).length;
-  const chipFor=(stage,team)=>{ const a=approval(ev.event_id,stage,lv,team); return a?`<span class="chip ${a.decision==='승인'?'ok':'r'}">${team} ${a.decision}${a.by_name?' · '+esc(a.by_name):''}</span>`:`<span class="chip n">${team} 대기</span>`; };
-  let stages, next=null;
+  const T=S.me.team, ball=ev.ball||'';
+  const openMsg = open ? `<span style="color:#A3180D;font-weight:700">끝나지 않은 의견 ${open}건</span>` : '';
+  let title='', chips='', btns='';
   if(kind==='기획안'){
-    stages=[['기획안','이커머스'],['기획안','마케팅']];
-    if(ev.status==='기획안작성' && !approvedBy(ev.event_id,'기획안',lv,S.me.team) && (S.me.team==='이커머스'||S.me.team==='마케팅')) next=['기획안',S.me.team];
+    title='기획안 합의';
+    const ok=approvedBy(ev.event_id,'기획안',lv,'이커머스');
+    chips = ok ? '<span class="chip ok">이커머스 승인 · 합의 완료</span>' : (ball==='이커머스' ? '<span class="chip y">이커머스 검토 중</span>' : '<span class="chip n">마케팅 작성·수정 중</span>');
+    if(ev.status==='기획안작성'){
+      if(T==='마케팅' && ball!=='이커머스') btns = hbtn('planReview','이커머스에 확인 요청',{pri:1,ask:'이커머스에 남길 메모 (선택, 비워도 됨)',done:'이커머스에 확인 요청을 보냈어요'});
+      if(T==='마케팅' && ball==='이커머스') btns = '<span class="muted">이커머스가 검토 중이에요</span>';
+      if(T==='이커머스' && ball==='이커머스') btns = hbtn('planFeedback','의견 보내기 (마케팅에게)',{ask:'마케팅에 남길 메모 (선택)',done:'마케팅에 의견을 보냈어요'}) + abtn('기획안','승인','기획안 승인',true,open>0);
+      if(T==='이커머스' && ball!=='이커머스') btns = '<span class="muted">마케팅이 수정 중이에요. 확인 요청이 오면 메일로 알려드려요</span>';
+    }
   } else {
-    stages=[['시안','마케팅'],['표기확인','이커머스'],['최종확정','마케팅']];
-    if(ev.status==='시안검토'){ const firstPending=stages.find(([s,t])=>!approvedBy(ev.event_id,s,lv,t)); if(firstPending && firstPending[1]===S.me.team) next=firstPending; }
+    title='시안 확인';
+    const label=approvedBy(ev.event_id,'표기확인',lv,'이커머스'), fin=approvedBy(ev.event_id,'최종확정',lv,'마케팅');
+    chips = [`<span class="chip ${ball==='디자인'&&!fin?'y':'n'}">디자인 작업</span>`,`<span class="chip ${ball==='마케팅'&&!label?'y':'n'}">마케팅 검토</span>`,`<span class="chip ${label?'ok':(ball==='이커머스'?'y':'n')}">이커머스 표기 확인${label?' 완료':''}</span>`,`<span class="chip ${fin?'ok':(label&&ball==='마케팅'?'y':'n')}">마케팅 최종 확정${fin?' 완료':''}</span>`].join(' → ');
+    if(ev.status==='시안검토'){
+      if((T==='디자인'||T==='마케팅') && ball==='디자인') btns = hbtn('draftReview','마케팅에 확인 요청',{pri:T==='디자인',ask:'마케팅에 남길 메모 (선택)',done:'마케팅에 확인 요청을 보냈어요'});
+      if(T==='마케팅' && ball==='마케팅'){
+        btns = hbtn('draftFix','디자인에 수정 요청',{ask:'디자인에 남길 메모 (선택)',done:'디자인에 수정 요청을 보냈어요'});
+        btns += label ? abtn('최종확정','승인','최종 확정',true,open>0) : hbtn('labelReview','이커머스에 표기 확인 요청',{pri:1,dis:open>0,ask:'이커머스에 남길 메모 (선택)',done:'이커머스에 표기 확인 요청을 보냈어요'});
+      }
+      if(T==='이커머스' && ball==='이커머스') btns = abtn('표기확인','수정요청','표기 수정 요청 (마케팅에게)') + abtn('표기확인','승인','가격·혜택 표기 확인 완료',true,open>0);
+    }
   }
-  const label={'기획안':'기획안 승인','시안':'시안 승인','표기확인':'가격·혜택 표기 확인 완료','최종확정':'최종 확정'};
   return `<div class="card sec" style="border:2px solid var(--ink)">
-    <div class="row"><h3>${kind} v${lv} ${kind==='기획안'?'합의':'확인'}</h3>${stages.map(([s,t])=>chipFor(s,t)).join(kind==='시안'?' → ':' ')}</div>
-    ${next?`<div class="row">${open?`<span style="color:#A3180D;font-weight:700">아직 끝나지 않은 의견 ${open}건 — 모두 확인 완료·협의 완료되어야 승인할 수 있어요</span>`:''}<span class="grow"></span>
-      <button class="btn" data-act="approve" data-stage="${next[0]}" data-dec="수정요청">수정 요청</button>
-      <button class="btn pri big" data-act="approve" data-stage="${next[0]}" data-dec="승인" ${open?'disabled':''}>${label[next[0]]}</button></div>`:''}
+    <div class="row"><h3>${kind} v${lv} ${title}</h3>${chips}</div>
+    ${btns?`<div class="row">${openMsg}${open&&btns.indexOf('disabled')>=0?'<span class="muted small">— 의견을 모두 확인 완료·협의 완료하면 넘어갈 수 있어요</span>':''}<span class="grow"></span>${btns}</div>`:''}
   </div>`;
 }
 function commentPanel(ev,kind,f){
@@ -654,7 +700,9 @@ async function loadImages(){
   if(imgLoading) return; const ev=evById(S.eventId); if(!ev) return;
   const need=filesOf(ev.event_id,S.kind,S.ver).filter(f=>!S.img[f.file_id]);
   if(!need.length) return; imgLoading=true;
+  S.quiet=true;
   try { for(const f of need){ const j=await api('getImage',{file_id:f.file_id}); S.img[f.file_id]=j.dataUrl; } } catch(e){}
+  S.quiet=false;
   imgLoading=false; if(S.view==='event'&&S.tab==='prog') render();
 }
 // 붙여넣기·끌어놓기 → 압축
@@ -682,7 +730,7 @@ async function loadLog(id){ try{ const j=await api('getLog',{record_id:id}); S.l
 function soonView(v){ const t={budget:'예산',results:'결과',settings:'설정'}[v]||v; const step={budget:'5단계',results:'6단계',settings:'이후 단계'}[v]; return `<h1>${t}</h1><div class="card sec"><p class="muted" style="margin:0">${t} 화면은 ${step}에서 열립니다. ${v==='budget'?'급하면 시트 예산 탭에 "2026-12 / 전체 / 금액"을 넣으면 추천 광고비가 계산됩니다.':''}${v==='settings'?'지금은 구글시트 설정 탭에서 관리하세요.':''}</p></div>`; }
 
 // ===== 이벤트 =====
-function goEvent(id, tab){ S.view='event'; S.eventId=id; const ev=evById(id); S.tab=tab||(ev&&ev.status==='임시저장'?'cond':'prog'); S.edit=(ev&&ev.status==='임시저장'&&S.me.team!=='디자인')?'ecom':''; S.draft=null; S.log=null; S.kind='기획안'; S.ver=0; S.page=1; S.pendingPin=null; S.selFb=''; S.pending=[]; S.adEdit='';
+function goEvent(id, tab){ S.showNotice=false; try{ history.replaceState(null,'','#'+id); }catch(e){} S.view='event'; S.eventId=id; const ev=evById(id); S.tab=tab||(ev&&ev.status==='임시저장'?'cond':'prog'); S.edit=(ev&&ev.status==='임시저장'&&S.me.team!=='디자인')?'ecom':''; S.draft=null; S.log=null; S.kind='기획안'; S.ver=0; S.page=1; S.pendingPin=null; S.selFb=''; S.pending=[]; S.adEdit='';
   if(ev && ['기획안합의','디자인작업','시안검토','최종확정','집행중','종료'].indexOf(ev.status)>=0) S.kind='시안'; }
 document.addEventListener('click', async e=>{
   // 이미지 클릭 → 핀 위치
@@ -696,13 +744,15 @@ document.addEventListener('click', async e=>{
   const el=e.target.closest('[data-act]'); if(!el) return;
   const a=el.dataset.act;
   if(el.tagName==='A') e.preventDefault();
+  const ASYNC=['setName','saveEv','cancelEv','lock','unlock','saveAd','delAd','upload','addPin','addGen','reply','fb','rebut','agree','noResp','approve','savePromise','handoff'];
+  if(el.tagName==='BUTTON' && ASYNC.indexOf(a)>=0){ if(el.dataset.busy) return; el.dataset.busy='1'; el.dataset.txt=el.innerHTML; setTimeout(()=>{ if(el.isConnected && el.dataset.busy){ el.disabled=true; el.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:-2px;border-color:rgba(0,0,0,.2);border-top-color:currentColor"></span> 처리 중…'; } },0); }
   try {
     if(a==='pickTeam'){ S.loginTeam=el.dataset.t; render(); }
     else if(a==='pickName'){ S.loginName=el.dataset.n; render(); }
-    else if(a==='setName'){ const j=await api('setName',{name:S.loginName}); S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',S.loginTeam); lset('pa_name',S.loginName);} S.roster=null; render(); }
+    else if(a==='setName'){ const j=await api('setName',{name:S.loginName}); S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',S.loginTeam); lset('pa_name',S.loginName);} S.roster=null; openHash(); render(); }
     else if(a==='logout'){ logout(); }
     else if(a==='changeName'){ const pw=prompt('팀 비밀번호를 다시 입력하세요'); if(!pw) return; const j=await api('login',{team:S.me.team,password:pw}); S.token=j.token; sset('pa_token',j.token); S.roster=j.roster; S.loginTeam=j.team; S.data=null; S.me=null; S.loginName=''; render(); }
-    else if(a==='go'){ S.view=el.dataset.v; S.draft=null; S.eventId=null; S.edit=''; render(); window.scrollTo(0,0); }
+    else if(a==='go'){ try{ history.replaceState(null,'',location.pathname); }catch(e){} S.showNotice=false; S.view=el.dataset.v; S.draft=null; S.eventId=null; S.edit=''; render(); window.scrollTo(0,0); }
     else if(a==='open'){ e.preventDefault(); goEvent(el.dataset.id); render(); window.scrollTo(0,0); }
     else if(a==='tab'){ S.tab=el.dataset.t; S.draft=null; S.edit=''; render(); }
     else if(a==='todo'){ S.tab=el.dataset.tab; if(el.dataset.kind){ S.kind=el.dataset.kind; S.ver=0; S.page=1; } if(S.tab==='cond') S.edit='ecom'; render(); const t=document.getElementById(S.tab==='prog'?'drop':'evForm')||document.querySelector('.tabs'); t&&t.scrollIntoView&&t.scrollIntoView({behavior:'smooth',block:'center'}); }
@@ -710,6 +760,8 @@ document.addEventListener('click', async e=>{
     else if(a==='mode'){ S.mode=el.dataset.m; render(); }
     else if(a==='mine'){ S.mine=el.dataset.v==='1'; render(); }
     else if(a==='quick'){ S.quick = S.quick===el.dataset.q ? '' : el.dataset.q; render(); }
+    else if(a==='notice'){ S.showNotice=!S.showNotice; if(S.showNotice){ S.noticeSeen=lget(seenKey()); const l=S.data.notices||[]; if(l.length) lset(seenKey(), String(l[0].at)); } render(); }
+    else if(a==='handoff'){ let note=''; if(el.dataset.ask){ note=prompt(el.dataset.ask)||''; if(note===''&&el.dataset.need) return; } await api('handoff',{event_id:S.eventId,type:el.dataset.type,note}); toast(el.dataset.done||'보냈습니다'); render(); }
     else if(a==='toggleFilter'){ S.showFilter=!S.showFilter; render(); }
     else if(a==='showEnded'){ S.showEnded=true; render(); }
     else if(a==='tl'){ const n=+el.dataset.d; S.tlStart = n ? addD(S.tlStart,n) : null; render(); }
@@ -730,7 +782,7 @@ document.addEventListener('click', async e=>{
     else if(a==='pickFile'){ document.getElementById('filePick').click(); }
     else if(a==='unpend'){ S.pending.splice(+el.dataset.i,1); render(); }
     else if(a==='clearPend'){ S.pending=[]; render(); }
-    else if(a==='upload'){ const j=await api('uploadFiles',{event_id:S.eventId,kind:S.kind,images:S.pending}); S.pending=[]; S.ver=j.version; S.page=1; toast(S.kind+' v'+j.version+'를 올렸습니다'); render(); }
+    else if(a==='upload'){ const rq=document.getElementById('reqReview'); const req=!!(rq&&rq.checked); const note=(document.getElementById('reqNote')||{}).value||''; const j=await api('uploadFiles',{event_id:S.eventId,kind:S.kind,images:S.pending,requestReview:req,note}); S.pending=[]; S.ver=j.version; S.page=1; toast(S.kind+' v'+j.version+'를 올렸습니다'+(req?' · 확인 요청 메일을 보냈어요':'')); render(); }
     else if(a==='cancelPin'){ S.pendingPin=null; render(); }
     else if(a==='addPin'){ const body=document.getElementById('newPin').value.trim(); if(!body) return toast('의견을 적어주세요',true); const p=S.pendingPin; await api('addFeedback',{event_id:S.eventId,kind:S.kind,version:S.ver,file_id:p.file_id,pin_x:p.x,pin_y:p.y,body}); S.pendingPin=null; toast('의견을 남겼습니다'); render(); }
     else if(a==='addGen'){ const body=document.getElementById('newGen').value.trim(); if(!body) return; await api('addFeedback',{event_id:S.eventId,kind:S.kind,version:S.ver,body}); toast('의견을 남겼습니다'); render(); }
@@ -742,6 +794,7 @@ document.addEventListener('click', async e=>{
     else if(a==='approve'){ let comment=''; if(el.dataset.dec==='수정요청'){ comment=prompt('무엇을 고쳐야 하나요?')||''; if(!comment) return; } await api('approve',{event_id:S.eventId,stage:el.dataset.stage,decision:el.dataset.dec,comment}); toast(el.dataset.dec==='승인'?'승인했습니다':'수정을 요청했습니다'); const ev=evById(S.eventId); if(ev && ['디자인작업'].indexOf(ev.status)>=0) S.kind='시안'; render(); }
     else if(a==='savePromise'){ await api('updateDesign',{req_id:el.dataset.id,patch:{promise_draft:document.getElementById('pDraft').value,promise_final:document.getElementById('pFinal').value}}); toast('날짜를 저장했습니다'); render(); }
   } catch(err) { render(); }
+  finally { if(el.isConnected && el.dataset.busy){ el.disabled=false; el.innerHTML=el.dataset.txt; delete el.dataset.busy; } }
 });
 function confirmSafe(m){ try { return window.confirm(m); } catch(e){ return true; } }
 document.addEventListener('submit', async e=>{
@@ -751,7 +804,7 @@ document.addEventListener('submit', async e=>{
     const j=await api('login',{team:S.loginTeam,password:pw,name:S.loginName||undefined});
     S.token=j.token; sset('pa_token',j.token);
     if(!S.remember){ lset('pa_team',''); lset('pa_name',''); }
-    if(j.data){ S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',j.team); lset('pa_name',j.name);} S.roster=null; }
+    if(j.data){ S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',j.team); lset('pa_name',j.name);} S.roster=null; openHash(); }
     else { S.roster=j.roster||[]; S.loginTeam=j.team; if(S.roster.indexOf(S.loginName)<0) S.loginName=''; }
     render();
   } catch(err){}
@@ -788,12 +841,14 @@ async function saveEvent(submit){
 function logout(silent){ if(S.token && !silent) api('logout',{}).catch(()=>{}); S.token=''; sset('pa_token',''); S.me=null; S.data=null; S.roster=null; S.view='pipeline'; render(); }
 
 // ===== 시작 =====
+const HASH=(location.hash.match(/^#(EV-\d+)/)||[])[1]||'';
+function openHash(){ if(HASH && S.data && evById(HASH) && !S.hashDone){ S.hashDone=true; goEvent(HASH); } }
 (async function init(){
   render();
-  if(S.token){ try{ const j=await api('bootstrap',{}); S.me=j.data.me; render(); } catch(e){ S.token=''; sset('pa_token',''); render(); } }
+  if(S.token){ try{ const j=await api('bootstrap',{}); S.me=j.data.me; openHash(); render(); } catch(e){ S.token=''; sset('pa_token',''); render(); } }
 })();
 // 5분마다 새로고침 (입력·작성 중이 아닐 때)
-setInterval(async()=>{ if(S.token && S.me && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ try{ await api('bootstrap',{}); render(); }catch(e){} } }, 300000);
+setInterval(async()=>{ if(S.token && S.me && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ S.quiet=true; try{ await api('bootstrap',{}); render(); }catch(e){} S.quiet=false; } }, 180000);
 </script>
 </body>
 </html>
