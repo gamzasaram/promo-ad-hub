@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* 행사 광고 통합관리 — 페이지 v5 */
+/* 행사 광고 통합관리 — 배포 후보 v11 */
 :root{--ink:#16181D;--muted:#4B5260;--line:#DDE3EC;--line2:#ECEFF4;--bg:#F4F6FA;--brand:#004A98;--brand-d:#003A78;--brand2:#009CE1;--brandbg:#E6EEF8;--ec:#0F8F86;--mk:#C08A1E;--ds:#6E56CF}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-size:15px;line-height:1.5}
@@ -155,6 +155,7 @@ label.f .help{font-weight:400;font-size:13px;color:var(--muted)}
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .g2w{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 @media (max-width:760px){.g2w{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:0;height:100vh;overflow:auto;flex:0 0 220px;max-width:220px}.main{max-width:1600px;margin:0 auto;gap:16px}.card{box-shadow:0 1px 3px #172a4310}.taskrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line2);padding:12px 8px;white-space:normal}.taskrow:hover{background:#f2f7fc}.tasksub{display:block;margin-top:3px}.nav:hover:not(.on){background:var(--brandbg)}.tabs{background:#fff;border-radius:8px 8px 0 0}.ev.other{opacity:1}.tblwrap tr:hover td{background:#f2f7fc}@media(max-width:760px){.side{position:static;height:auto;flex:1 1 100%;max-width:none}.side nav{flex-direction:row!important;flex-wrap:wrap}.side .nav{width:auto}.main{width:100%}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.taskrow{flex-wrap:wrap}.steps li.arw{display:none}}
 </style>
 </head>
 <body>
@@ -187,8 +188,8 @@ const CLOSED = ['확인완료','협의완료'];
 // ===== 상태 =====
 const S = {
   token: sget('pa_token'), me: null, data: null, roster: null,
-  view: 'pipeline', eventId: null, tab: 'prog', edit: '',
-  mine: false, quick: '', channel: '', brand: '', mode: 'board', showCancel: false, showFilter: false, showEnded: false,
+  view: 'home', eventId: null, tab: 'prog', edit: '',
+  mine: false, quick: '', channel: '', brand: '', mode: 'table', showCancel: false, showFilter: false, showEnded: false,
   tlStart: null, draft: null, busy: false, log: null,
   kind: '기획안', ver: 0, page: 1, pendingPin: null, selFb: '', pending: [], img: {}, adEdit: '',
   loginTeam: lget('pa_team') || '', loginName: lget('pa_name') || '', remember: true
@@ -292,6 +293,7 @@ function topFlag(ev){
 }
 function filtered(){
   let l = (S.data.events||[]).filter(e => S.showCancel || e.status!=='취소');
+  if (S.query) { const q=S.query.toLowerCase(); l=l.filter(e=>[e.event_name,e.channel,e.brand,e.ecom_owner,e.mkt_owner,nameFor(e,'디자인')].join(' ').toLowerCase().includes(q)); }
   if (S.mine) l = l.filter(isMine);
   if (S.channel) l = l.filter(e=>e.channel===S.channel);
   if (S.brand) l = l.filter(e=>e.brand===S.brand);
@@ -317,24 +319,27 @@ function render(){
   if (!S.token || !S.me || !S.data) { app.innerHTML = loginView(); return; }
   if (lget('pa_guide_'+S.me.team)!==GUIDE_VER[S.me.team] && S.showGuide===undefined) S.showGuide=0;
   let body = '';
-  if (S.view==='pipeline') body = pipelineView();
+  if (S.view==='home') body = homeView();
+  else if (S.view==='pipeline') body = pipelineView();
   else if (S.view==='timeline') body = calendarView();
   else if (S.view==='event') body = eventView();
   else if (S.view==='new') body = newView();
+  else if (S.view==='delay') body = delayView();
   else if (S.view==='budget') body = budgetView();
+  else if (S.view==='results') body = resultsView();
   else body = soonView(S.view);
-  app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>${S.showNotice?noticeView():''}${S.showGuide!==undefined&&S.showGuide!==null?guideView():''}${S.del?delView():''}${S.send?sendView():''}${S.proof?proofView():''}${S.cancel?cancelView():''}${S.zoom?zoomView():''}`;
+  app.innerHTML = `<div class="lay">${sideView()}<main class="main" id="main">${body}</main></div>${S.showNotice?noticeView():''}${S.showGuide!==undefined&&S.showGuide!==null?guideView():''}${S.del?delView():''}${S.send?sendView():''}${S.proof?proofView():''}${S.cancel?cancelView():''}${S.zoom?zoomView():''}${S.delay?delayModal():''}`;
   if (S.view==='event' || S.zoom) loadImages();
 }
 function sideView(){
   const n = (S.data.events||[]).filter(isMyTurn).length;
-  const items=[['pipeline','파이프라인',n],['timeline','캘린더'],['budget','예산'],['results','결과'],['settings','설정']];
+  const items=[['home','내 업무',n],['pipeline','전체 행사'],['timeline','일정 관리'],['budget','예산 관리'],['results','성과 분석']]; if(S.me.team==='마케팅') items.push(['delay','지연 관리'],['settings','설정']);
   const unread=unreadCount();
   return `<aside class="side">
   <div style="font-weight:700;font-size:17px;padding:4px 12px 12px">행사 광고 통합관리</div>
   <button class="btn" data-act="notice" style="justify-content:space-between;display:flex;align-items:center;gap:6px;margin-bottom:10px;white-space:normal;text-align:left" aria-expanded="${!!S.showNotice}">${unread?`<span>혹시 잊지 않으셨나요?</span><span class="chip r">${unread}</span>`:'<span class="muted small" style="font-weight:400">지금은 확인할 게 없어요</span>'}</button>
   <nav aria-label="주 메뉴" style="display:flex;flex-direction:column;gap:2px">
-  ${items.map(([k,t,b])=>`<button class="nav${S.view===k||(k==='pipeline'&&S.view==='event')?' on':''}" data-act="go" data-v="${k}">${t}${b?`<span class="chip r" style="margin-left:auto">${b}</span>`:''}</button>`).join('')}
+  ${items.map(([k,t,b])=>`<button class="nav${S.view===k||(k==='pipeline'&&S.view==='event')?' on':''}" data-act="go" data-v="${k}">${t}${b?`<span class="chip y" style="margin-left:auto">${b}</span>`:''}</button>`).join('')}
   </nav>
   ${S.me.team!=='디자인'?'<button class="btn pri big" style="margin-top:16px" data-act="go" data-v="new">+ 행사 등록</button>':''}
   <div style="margin-top:24px;padding:12px;border-radius:8px;background:#F4F5F7;font-size:14px;display:flex;flex-direction:column;gap:8px">
@@ -466,6 +471,19 @@ function loginView(){
 }
 
 // --- 파이프라인 ---
+function homeView(){
+ const all=(S.data.events||[]).filter(e=>!['종료','취소'].includes(e.status));
+ const mine=all.filter(isMyTurn).sort((a,b)=>(pd(a._stage.due)||new Date(9e15))-(pd(b._stage.due)||new Date(9e15)));
+ const late=mine.filter(e=>level(e._stage.due)==='r'); const live=all.filter(e=>adInfo(e).live.length); const upcoming=all.filter(e=>e.ad_start_at&&diff(day(e.ad_start_at),today())===0);
+ const team=S.me.team; const links=team==='디자인'?[['timeline','내 제작 일정'],['pipeline','전체 제작 요청']]:team==='이커머스'?[['new','행사 등록'],['results','행사 성과']]:[['budget','예산 관리'],['delay','지연 관리'],['results','성과 분석']];
+ return `<div class="row"><div class="grow"><div class="muted small">${esc(team)}팀 · ${esc(S.me.name)}님 · ${fd(today())}</div><h1>내 업무</h1></div>${links.map(([v,t])=>`<button class="btn" data-act="go" data-v="${v}">${t}</button>`).join('')}</div><div class="g4">${[['처리할 업무',mine.length],['마감 초과',late.length],['오늘 광고 시작 예정',upcoming.length],['광고 집행 중',live.length]].map(([t,n],i)=>`<div class="card sec"><span class="muted small">${t}</span><strong style="font-size:30px;color:${i===1&&n?'#B42318':'var(--brand)'}">${n}<small style="font-size:14px"> 건</small></strong></div>`).join('')}</div><section class="card sec"><div class="row"><h2>우선 처리할 업무</h2><span class="grow"></span><button class="btn" data-act="go" data-v="pipeline">전체 행사 보기</button></div>${mine.length?mine.map(e=>`<button class="taskrow" data-act="open" data-id="${esc(e.event_id)}"><span class="grow"><b>${esc(e.event_name)}</b><span class="muted small tasksub">${esc(e.channel)} · ${esc(e.brand)} · ${esc(e._stage.stage)}</span></span>${dueChip(e._stage.due)}<span aria-hidden="true">›</span></button>`).join(''):'<p class="muted">현재 처리할 업무가 없어요.</p>'}</section><section class="card sec"><h2>확인할 사항</h2>${myAlerts().map(a=>`<button class="taskrow" data-act="open" data-id="${esc(a.event_id)}"><span class="grow"><b>${esc(a.event_name)}</b><span class="tasksub muted small">${esc(a.msg)}</span></span>›</button>`).join('')||'<p class="muted">별도 확인 사항이 없어요.</p>'}</section>`;
+}
+function delayView(){
+ if(S.me.team!=='마케팅') return '<h1>접근 권한이 없어요</h1>';
+ const rows=(S.data.events||[]).filter(e=>!['종료','취소'].includes(e.status)&&e._stage&&level(e._stage.due)==='r').sort((a,b)=>pd(a._stage.due)-pd(b._stage.due));
+ return `<h1>지연 관리</h1><section class="card sec"><h2>마감 초과 ${rows.length}건</h2>${rows.map(e=>`<div class="row taskrow"><button class="btn grow" data-act="open" data-id="${esc(e.event_id)}" style="text-align:left;white-space:normal">${esc(e.event_name)} · ${esc(e._stage.stage)}</button>${dueChip(e._stage.due)}<button class="btn pri" data-act="delayOpen" data-id="${esc(e.event_id)}">조치 등록</button></div>`).join('')||'<p class="muted">지연된 행사가 없어요.</p>'}</section><section class="card sec"><h2>최근 조치 기록</h2><div class="tblwrap"><table><thead><tr><th>행사</th><th>조치</th><th>사유</th><th>변경 일정</th><th>등록일</th></tr></thead><tbody>${(S.data.delays||[]).slice().reverse().slice(0,50).map(d=>`<tr><td>${esc((evById(d.event_id)||{}).event_name||d.event_id)}</td><td>${esc(d.action)}</td><td>${esc(d.reason_cat)} · ${esc(d.reason_text)}</td><td>${esc(d.new_date)}</td><td>${esc(d.at)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">조치 기록 없음</td></tr>'}</tbody></table></div></section>`;
+}
+function delayModal(){const ev=evById(S.delay);if(!ev)return '';return `<div class="modal" role="dialog" aria-modal="true" aria-label="지연 조치"><div><h2>${esc(ev.event_name)} · 지연 조치</h2><label class="f">조치<select id="delayAct">${['일정재협의','범위축소','매체제외','광고연기','집행취소'].map(t=>`<option>${t}</option>`).join('')}</select></label><label class="f">변경 일정 (재협의·광고연기 시 필수)<input type="datetime-local" id="delayDate"></label><label class="f">사유 분류<select id="delayCat"><option value="">선택</option>${['일정','자료 지연','디자인','승인','매체','기타'].map(t=>`<option>${t}</option>`).join('')}</select></label><label class="f">세부 사유<textarea id="delayNote" rows="3"></textarea></label><p class="muted small">범위축소·매체제외는 조치 기록만 남겨요. 실제 조건·매체는 행사 화면에서 수정해 주세요. 일정재협의는 시안 단계에서만 가능일에 반영돼요.</p><div class="row"><button class="btn" data-act="delayClose">닫기</button><button class="btn pri" data-act="delaySave">조치 저장</button></div></div></div>`;}
 function pipelineView(){
   const evs = filtered();
   const all = S.data.events||[];
@@ -475,8 +493,8 @@ function pipelineView(){
   const chk = new Set(myAlerts().map(a=>a.event_id)).size;
   const lists = S.data.settings.lists;
   const qb=(k,t,n,col)=>`<button class="stat${S.quick===k?' on':''}" data-act="quick" data-q="${k}" aria-pressed="${S.quick===k}" ${n===0?'disabled':''}><b style="color:${n?col:'#9AA3AF'}">${n}</b><span>${t}</span></button>`;
-  return `<div class="row"><h1>파이프라인</h1><span class="grow"></span>
-    <div class="seg"><button class="btn${S.mode==='board'?' pri':''}" data-act="mode" data-m="board">보드</button><button class="btn${S.mode==='table'?' pri':''}" data-act="mode" data-m="table">표</button></div></div>
+  return `<div class="row"><h1>전체 행사</h1><span class="grow"></span>
+    <form id="searchEvents" class="row"><input name="q" aria-label="행사 검색" placeholder="행사명 · 채널 · 담당자 검색" value="${esc(S.query||'')}" style="width:260px;max-width:100%"><button class="btn">검색</button><button type="button" class="btn" data-act="clearSearch">초기화</button></form><div class="seg"><button class="btn${S.mode==='board'?' pri':''}" data-act="mode" data-m="board">보드</button><button class="btn${S.mode==='table'?' pri':''}" data-act="mode" data-m="table">표</button></div></div>
   <div class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">
     <div class="row" style="gap:12px;align-items:stretch">
       <div style="display:flex;flex-direction:column;justify-content:center;padding-right:8px;min-width:170px"><span class="muted small">${esc(S.me.team)} · ${esc(S.me.name)}님, 안녕하세요</span><span style="font-size:20px;font-weight:700">오늘 챙길 행사예요 ${info('숫자를 누르면 그 행사만 모아 보여드려요. 다시 누르면 전체가 보여요.','숫자 버튼 설명')}</span></div>
@@ -682,14 +700,14 @@ function headLine(ev){
 }
 function eventView(){
   const ev=evById(S.eventId); if(!ev) return '<div class="card sec"><p style="margin:0">행사가 삭제됐거나 주소가 바뀌었어요. <a href="#" data-act="go" data-v="pipeline">파이프라인으로 돌아가기</a></p></div>';
-  const tabs=[['prog','진행 (기획안·시안·승인)'],['cond','조건·광고'],['log','기록']];
-  return `<div class="row"><a href="#" data-act="go" data-v="pipeline" class="muted" style="text-decoration:none">← 파이프라인</a></div>
+  const tabs=[['prog','진행 (기획안·시안·승인)'],['cond','조건·광고'],['result','결과'],['log','기록']];
+  return `<div class="row"><a href="#" data-act="go" data-v="home" class="muted">← 내 업무</a><span class="muted">/</span><a href="#" data-act="go" data-v="pipeline" class="muted">전체 행사</a></div>
   <div class="row"><h1>${esc(ev.event_name||'(이름 없음)')}</h1><span class="muted">${esc(ev.channel)} · ${esc(ev.brand)}</span></div>
-  ${headLine(ev)}
   ${todoBar(ev)}
+  ${headLine(ev)}
   <ol class="steps" aria-label="진행 단계">${STEPS.map((s,i)=>{const ss=stepState(ev,i); return (i?'<li class="arw" aria-hidden="true">→</li>':'')+`<li class="${ss}"${ss==='now'?' aria-current="step"':''}><b>${ss==='done'?'✓ ':''}${s[0]}</b><span style="opacity:.85">${md(ev[s[1]])}${ss==='now'?' · 지금':''}</span></li>`;}).join('')}</ol>
   <div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button role="tab" aria-selected="${S.tab===k}" class="btn${S.tab===k?' on':''}" data-act="tab" data-t="${k}">${t}</button>`).join('')}</div>
-  ${S.tab==='prog'?progView(ev):S.tab==='cond'?condView(ev):logView(ev)}`;
+  ${S.tab==='prog'?progView(ev):S.tab==='cond'?condView(ev):S.tab==='result'?resultsView(ev):logView(ev)}`;
 }
 
 // --- 조건·광고 (보기 / 팀별 수정) ---
@@ -1174,6 +1192,21 @@ function budgetView(){
   ${warn.length?`<div class="card" style="padding:12px 16px;border:2px solid #F7C56B;background:#FFFAEB;display:flex;flex-direction:column;gap:4px"><b>확인해 주세요</b>${warn.map(w=>`<span>· ${esc(w)}</span>`).join('')}</div>`:''}
   ${sum}${budgetBox}${evTbl}${mTbl}`;
 }
+// ===== v8: result import and analysis =====
+const RF=[['date','col_date','일자'],['sales','col_sales','매출'],['qty','col_qty','수량'],['sku_raw','col_sku','품목'],['ad_cost','col_cost','광고비'],['impressions','col_imp','노출'],['clicks','col_click','클릭'],['conversions','col_conv','전환']];
+function resultState(){return S.result||(S.result={id:'',rows:null,kind:'판매',source:'',text:'',header:1,map:{},preview:null});}
+function resultFields(kind){return RF.filter(x=>x[0]==='date'||(kind==='판매'?['sales','qty','sku_raw']:['ad_cost','impressions','clicks','conversions']).includes(x[0]));}
+function resultCol(v){const s=String(v||'').trim().toUpperCase(); if(/^\d+$/.test(s))return Number(s)-1; if(!/^[A-Z]{1,3}$/.test(s))return -1; return [...s].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0)-1;}
+function resultDate(v){const s=String(v||'').trim();const m=s.match(/^(\d{4})[-./년 ]+(\d{1,2})[-./월 ]+(\d{1,2})일?\.?$/)||s.match(/^(\d{4})(\d{2})(\d{2})$/);if(!m)throw Error('일자는 YYYY-MM-DD 형식으로 입력해 주세요: '+s);const d=new Date(+m[1],+m[2]-1,+m[3]);if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])throw Error('유효하지 않은 일자: '+s);return fd(d);}
+function resultNum(v){const s=String(v??'').trim();if(!s)return '';if(!/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s)||!Number.isFinite(Number(s.replace(/,/g,''))))throw Error('숫자 형식을 확인해 주세요: '+s);return Number(s.replace(/,/g,''));}
+function parseResult(r){const lines=r.text.replace(/\r\n?/g,'\n').split('\n');const h=Number(r.header);if(!Number.isInteger(h)||h<1||h>=lines.length)throw Error('머리글 행 번호를 확인해 주세요');const fields=resultFields(r.kind).filter(x=>String(r.map[x[1]]||'').trim());const required=r.kind==='판매'?'sales':'ad_cost';if(!fields.some(x=>x[0]==='date')||!fields.some(x=>x[0]===required))throw Error('일자와 '+(required==='sales'?'매출':'광고비')+' 열은 필수예요');const cols=fields.map(x=>resultCol(r.map[x[1]]));if(cols.some(x=>x<0)||new Set(cols).size!==cols.length)throw Error('열 위치를 중복 없이 A, B, C 또는 1, 2, 3으로 입력해 주세요');const rows=[];for(let i=h;i<lines.length;i++){if(!lines[i].trim())continue;const cells=lines[i].split('\t');try{if(cols.some(x=>x>=cells.length))throw Error('열 개수가 부족해요');const o={};fields.forEach((x,j)=>{const v=cells[cols[j]].trim();o[x[0]]=x[0]==='date'?resultDate(v):x[0]==='sku_raw'?v:resultNum(v);});if(o[required]==='')throw Error('필수 금액이 비어 있어요');rows.push(o);}catch(e){throw Error((i+1)+'행: '+e.message);}}if(!rows.length||rows.length>5000)throw Error('데이터는 1~5,000행씩 입력해 주세요');return rows;}
+function resultLoadFormat(r){const f=(S.data.resultFormats||[]).find(x=>x.kind===r.kind&&x.source===r.source);r.header=f?f.header_row||1:1;r.map={};resultFields(r.kind).forEach((x,i)=>r.map[x[1]]=f?f[x[1]]||'':String(i+1));r.preview=null;}
+function resultTable(rows){return `<div style="overflow:auto"><table><thead><tr><th>일자</th><th>구분 / 출처</th><th>품목</th>${RF.filter(x=>!['date','sku_raw'].includes(x[0])).map(x=>`<th>${x[2]}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,100).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.kind||'')} ${esc(x.source||'')}</td><td>${esc(x.sku_raw||'')}</td>${RF.filter(y=>!['date','sku_raw'].includes(y[0])).map(y=>`<td>${esc(won(x[y[0]]))||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length>100?'<p class="hint">처음 100행만 표시해요. 집계와 저장에는 전체 행을 사용해요.</p>':''}`;}
+function resultAnalysis(rows,ev){const sum=(kind,key)=>{const a=rows.filter(x=>x.kind===kind&&x[key]!==''&&x[key]!=null);return a.length?a.reduce((s,x)=>s+Number(x[key]),0):null;};const sales=sum('판매','sales'),cost=sum('광고','ad_cost'),imp=sum('광고','impressions'),click=sum('광고','clicks');const ratio=(a,b)=>a!==null&&b>0?(a/b*100).toFixed(1)+'%':'—';const daily=[...new Set(rows.map(x=>x.date))].sort().map(date=>{const a=rows.filter(x=>x.date===date);const total=(k,key)=>{const t=a.filter(x=>x.kind===k&&x[key]!==''&&x[key]!=null);return t.length?t.reduce((s,x)=>s+Number(x[key]),0):null;};return [date,total('판매','sales'),total('광고','ad_cost')];});return `<div class="card sec"><h2>성과 요약</h2><div class="row" style="gap:20px;flex-wrap:wrap">${[['판매 매출',sales===null?'—':won(sales)+'원'],['목표 달성률',ratio(sales,Number(ev.target_sales))],['결과 광고비',cost===null?'—':won(cost)+'원'],['매출 / 광고비',ratio(sales,cost)],['클릭률',ratio(click,imp)]].map(([k,v])=>`<div style="flex:1;min-width:130px"><span class="muted small">${k}</span><div style="font-size:23px;font-weight:700;color:#004A98">${v}</div></div>`).join('')}</div><p class="hint">전체 판매 매출 ÷ 결과 광고비는 광고 기여 ROAS가 아니에요. 중복 집계 및 판매·광고 기간 차이에 주의해 주세요. 결과 광고비는 광고집행 탭의 실집행액과 별개예요.</p><h2>일별 결과</h2><div style="overflow:auto"><table><thead><tr><th>일자</th><th>판매 매출(원)</th><th>광고비(원)</th><th>매출 / 광고비</th></tr></thead><tbody>${daily.map(([d,s,c])=>`<tr><td>${esc(d)}</td><td>${s===null?'—':won(s)}</td><td>${c===null?'—':won(c)}</td><td>${ratio(s,c)}</td></tr>`).join('')}</tbody></table></div></div>`;}
+function resultsView(ev0){const r=resultState(),events=(S.data.events||[]).filter(x=>x.status!=='임시저장'&&x.status!=='취소');const ev=ev0||evById(r.id);const loaded=ev&&r.id===ev.event_id&&r.rows!==null;return `<h1>행사 결과</h1><div class="card sec"><div class="row"><label class="f" style="flex:1">행사 선택<select id="resEvent" ${ev0?'disabled':''}><option value="">행사를 선택해 주세요</option>${events.map(x=>`<option value="${esc(x.event_id)}" ${ev&&x.event_id===ev.event_id?'selected':''}>${esc(x.event_name)} · ${esc(x.channel)} · ${esc(x.event_id)}</option>`).join('')}</select></label><button class="btn pri" data-act="resLoad" data-id="${esc(ev?ev.event_id:'')}">결과 불러오기</button></div></div>${!loaded?'':`${resultAnalysis(r.rows,ev)}${S.me.team==='마케팅'?`<div class="card sec"><h2>엑셀 결과 붙여넣기</h2><div class="row"><label class="f">구분<select id="resKind"><option ${r.kind==='판매'?'selected':''}>판매</option><option ${r.kind==='광고'?'selected':''}>광고</option></select></label><label class="f" style="flex:1">채널·매체<select id="resSource"><option value="">선택해 주세요</option>${[...new Set((r.kind==='판매'?[ev.channel]:(S.data.ads||[]).filter(a=>a.event_id===ev.event_id).map(a=>a.media)).concat((S.data.settings.lists[r.kind==='판매'?'채널':'매체']||[]),r.source).filter(Boolean))].map(s=>`<option ${s===r.source?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div><label class="f">엑셀에서 머리글과 일별 데이터를 복사해 붙여넣으세요<textarea id="resText" rows="7" placeholder="합계 행을 제외하고 붙여넣어 주세요">${esc(r.text)}</textarea></label><div class="row"><label class="f">머리글 행 번호<input id="resHeader" type="number" min="1" value="${esc(r.header)}" style="width:100px"></label>${resultFields(r.kind).map(x=>`<label class="f">${x[2]} 열<input data-rmap="${x[1]}" value="${esc(r.map[x[1]]||'')}" placeholder="예: A" style="width:85px"></label>`).join('')}</div><p class="hint">열 번호 또는 알파벳을 입력하세요. 없는 선택 항목은 비워 주세요. 일자는 연도까지 포함해야 해요.</p><div class="row"><button class="btn pri" data-act="resPreview">미리보기</button><button class="btn" data-act="resFormat">입력 양식 저장</button></div>${r.preview?`<h3>${r.preview.length}행 확인</h3>${resultTable(r.preview)}<p class="hint">같은 행사·구분·출처의 기존 결과 전체를 교체해요. 전체 기간 데이터를 붙여넣어 주세요.</p><button class="btn pri" data-act="resSave">확인한 결과 저장</button>`:''}</div>`:''}<div class="card sec"><h2>저장된 원본 (${r.rows.length}행)</h2>${resultTable(r.rows)}</div>`}`;}
+async function resultFetch(id){if(!id||!evById(id))throw Error('행사를 선택해 주세요');const j=await api('getResults',{event_id:id});const r=resultState();if(r.id!==id){r.id=id;r.kind='판매';r.source=evById(id).channel||'';r.text='';resultLoadFormat(r);}r.rows=j.rows||[];r.preview=null;render();}
+function resultReadForm(){const r=resultState();r.text=document.getElementById('resText').value;r.header=document.getElementById('resHeader').value;document.querySelectorAll('[data-rmap]').forEach(e=>r.map[e.dataset.rmap]=e.value);if(!r.source)throw Error('채널·매체를 선택해 주세요');return r;}
+
 function soonView(v){ const t={budget:'예산',results:'결과',settings:'설정'}[v]||v; const step={budget:'5단계',results:'6단계',settings:'이후 단계'}[v]; return `<h1>${t}</h1><div class="card sec"><p class="muted" style="margin:0">${t} 화면은 곧 열릴 예정이에요 (${step}). ${v==='results'?'지금은 시트 결과_RAW 탭에 붙여넣어 주세요.':''}${v==='settings'?'지금은 구글시트 설정 탭에서 관리해 주세요.':''}</p></div>`; }
 
 // ===== 이벤트 =====
@@ -1198,15 +1231,19 @@ document.addEventListener('click', async e=>{
   const a=el.dataset.act;
   if(el.tagName==='A') e.preventDefault();
   if(a==='zoomClose' && el.classList.contains('modal') && e.target.closest('[data-stop]')) return;
-  const ASYNC=['bgSave','bgDel','bgCopy','bgLock','bgUnlock','schSave','schClear','designOk','designAgain','delGo','setName','saveEv','lock','unlock','saveAd','delAd','upload','addPin','addGen','reply','fb','rebut','agree','noResp','savePromise','sendGo','proofGo','cancelGo','spend','adSetup','adUndo'];
+  const ASYNC=['delaySave','resLoad','resSave','resFormat','bgSave','bgDel','bgCopy','bgLock','bgUnlock','schSave','schClear','designOk','designAgain','delGo','setName','saveEv','lock','unlock','saveAd','delAd','upload','addPin','addGen','reply','fb','rebut','agree','noResp','savePromise','sendGo','proofGo','cancelGo','spend','adSetup','adUndo'];
   if(el.tagName==='BUTTON' && ASYNC.indexOf(a)>=0){ if(el.dataset.busy) return; el.dataset.busy='1'; el.dataset.txt=el.innerHTML; setTimeout(()=>{ if(el.isConnected && el.dataset.busy){ el.disabled=true; el.innerHTML='<span class="spin" style="width:14px;height:14px;border-width:2px;display:inline-block;vertical-align:-2px;border-color:rgba(0,0,0,.2);border-top-color:currentColor"></span> 조금만 기다려 주세요'; } },0); }
   try {
     if(a==='pickTeam'){ S.loginTeam=el.dataset.t; render(); }
     else if(a==='pickName'){ S.loginName=el.dataset.n; render(); }
     else if(a==='setName'){ const j=await api('setName',{name:S.loginName}); S.me={team:j.team,name:j.name}; if(S.remember){ lset('pa_team',S.loginTeam); lset('pa_name',S.loginName);} S.roster=null; openHash(); render(); }
     else if(a==='logout'){ logout(); }
-    else if(a==='changeName'){ const pw=prompt('팀 비밀번호를 다시 입력하세요'); if(!pw) return; const j=await api('login',{team:S.me.team,password:pw}); S.token=j.token; sset('pa_token',j.token); S.roster=j.roster; S.loginTeam=j.team; S.data=null; S.me=null; S.loginName=''; render(); }
+    else if(a==='changeName'){ const pw=prompt('팀 비밀번호를 다시 입력하세요'); if(!pw) return; const j=await api('login',{team:S.me.team,password:pw}); S.token=j.token; sset('pa_token',j.token); S.roster=j.roster; S.loginTeam=j.team; S.result=null; S.data=null; S.me=null; S.loginName=''; render(); }
     else if(a==='go'){ try{ history.replaceState(null,'',location.pathname); }catch(e){} S.showNotice=false; S.view=el.dataset.v; S.draft=null; S.eventId=null; S.edit=''; render(); window.scrollTo(0,0); }
+    else if(a==='clearSearch'){ S.query=''; render(); }
+    else if(a==='delayOpen'){ S.delay=el.dataset.id; render(); }
+    else if(a==='delayClose'){ S.delay=null; render(); }
+    else if(a==='delaySave'){ const ev=evById(S.delay); const act=document.getElementById('delayAct').value; const date=document.getElementById('delayDate').value.replace('T',' '); const cat=document.getElementById('delayCat').value; const note=document.getElementById('delayNote').value.trim(); if(!cat||!note) throw Error('사유 분류와 세부 내용을 입력해 주세요'); if(['광고연기','일정재협의'].includes(act)&&!date) throw Error('변경 일정을 입력해 주세요'); if(!confirm('지연 조치를 저장할까요?')) return; await api('delayAction',{event_id:ev.event_id,act,new_date:date,reason_cat:cat,reason_text:note,expected_updated_at:ev.updated_at}); S.delay=null; render(); toast('조치를 저장했어요'); }
     else if(a==='open'){ e.preventDefault(); goEvent(el.dataset.id); render(); window.scrollTo(0,0); }
     else if(a==='tab'){ S.tab=el.dataset.t; S.draft=null; S.edit=''; render(); }
     else if(a==='todo'){ S.tab=el.dataset.tab; if(el.dataset.kind){ S.kind=el.dataset.kind; S.ver=0; S.page=1; } const ev0=evById(S.eventId); if(S.tab==='cond' && ev0 && ev0.status==='임시저장') S.edit='ecom'; render(); const t=document.getElementById(S.tab==='prog'?'drop':(S.edit==='ecom'?'evForm':'adsSec'))||document.querySelector('.tabs'); t&&t.scrollIntoView&&t.scrollIntoView({behavior:'smooth',block:'center'}); }
@@ -1224,6 +1261,10 @@ document.addEventListener('click', async e=>{
     else if(a==='calMode'){ const C=S.cal; C.mode=el.dataset.m; const d=day(C.sel)||today(); if(C.mode==='week') C.start=addD(d,-((d.getDay()+6)%7)); else C.mon=new Date(d.getFullYear(),d.getMonth(),1); render(); }
     else if(a==='calNav'){ const C=S.cal, n=+el.dataset.d; if(!n){ const t=today(); C.start=addD(t,-((t.getDay()+6)%7)); C.mon=new Date(t.getFullYear(),t.getMonth(),1); C.sel=fd(t); } else if(C.mode==='week'){ C.start=addD(C.start,7*n); C.sel=fd(C.start); } else { C.mon=new Date(C.mon.getFullYear(),C.mon.getMonth()+n,1); C.sel=fd(C.mon); } C.schSel=[]; render(); }
     // 예산
+    else if(a==='resLoad'){ await resultFetch(document.getElementById('resEvent').value||el.dataset.id); }
+    else if(a==='resPreview'){ const r=resultReadForm(); r.preview=null; r.preview=parseResult(r); render(); }
+    else if(a==='resFormat'){ const r=resultReadForm(); parseResult(r); await api('saveResultFormat',{format:{source:r.source,kind:r.kind,header_row:Number(r.header),...r.map}}); toast('입력 양식을 저장했어요'); render(); }
+    else if(a==='resSave'){ const r=resultReadForm(), rows=parseResult(r); if(!r.preview||JSON.stringify(rows)!==JSON.stringify(r.preview)){r.preview=rows;render();toast('변경된 내용을 다시 확인해 주세요');return;} const count=r.rows.filter(x=>x.kind===r.kind&&x.source===r.source).length; if(!window.confirm('기존 '+count+'행을 새 '+rows.length+'행으로 교체할까요?'))return; await api('pasteResults',{event_id:r.id,kind:r.kind,source:r.source,rows,replace:true,expected_count:count}); r.text='';r.preview=null;await resultFetch(r.id);toast('결과를 저장했어요'); }
     else if(a==='bgNav'){ const n=+el.dataset.d; if(!n) S.bm=ym(today()); else { const [y,mm]=S.bm.split('-').map(Number); S.bm=ym(new Date(y,mm-1+n,1)); } render(); }
     else if(a==='bgSave'){ const brands=['전체'].concat(S.data.settings.lists['브랜드']||[]); const rows=(S.data.budgets||[]).filter(b=>b.month===S.bm); let n=0;
       for(const b of brands){ const el2=document.getElementById('bg-'+b); if(!el2) continue; const v=digits(el2.value), note=(document.getElementById('bn-'+b)||{}).value||''; const r=rows.find(x=>(x.brand||'전체')===b);
@@ -1319,11 +1360,12 @@ document.addEventListener('click', async e=>{
       openSend({title:el.dataset.label||'승인', team:APPROVE_TO[st+'|'+dec], needNote:fix, warn, alt, goLabel, altGo:()=>{ const ev=evById(id); S.view='timeline'; S.cal=null; calendarView(); if(ev&&ev.due_draft){ S.cal.sel=fd(day(ev.due_draft)); const d=day(ev.due_draft); S.cal.start=addD(d,-((d.getDay()+6)%7)); } }, noteLabel:fix?'무엇을 고쳐야 하나요? (필수)':'함께 남길 메모 (선택)', done:fix?'수정 요청을 보냈어요':'승인했어요! 다음 단계로 넘어갔어요',
         run:async(to,note)=>{ await api('approve',{event_id:id,stage:st,decision:dec,comment:note,to,tight:tight||undefined}); const ev=evById(id); if(ev && ev.status==='디자인작업') S.kind='시안'; }}); }
     else if(a==='savePromise'){ await api('updateDesign',{req_id:el.dataset.id,patch:{promise_draft:document.getElementById('pDraft').value,promise_final:document.getElementById('pFinal').value}}); toast('날짜를 저장했어요. 마케팅팀이 확인할 수 있어요'); render(); }
-  } catch(err) { render(); }
+  } catch(err) { if(a==='delaySave'){toast(err.message,true);}else if(a.startsWith('res')){toast(err.message,true); if(a==='resPreview')render();}else render(); }
   finally { if(el.isConnected && el.dataset.busy){ el.disabled=false; el.innerHTML=el.dataset.txt; delete el.dataset.busy; } }
 });
 function confirmSafe(m){ try { return window.confirm(m); } catch(e){ return true; } }
 document.addEventListener('submit', async e=>{
+  if(e.target.id==='searchEvents'){e.preventDefault(); S.query=String(new FormData(e.target).get('q')||'').trim(); render(); return;}
   if(e.target.id!=='loginForm') return; e.preventDefault();
   const pw=document.getElementById('pw').value; S.remember=document.getElementById('remember').checked;
   try {
@@ -1358,7 +1400,9 @@ document.addEventListener('input', e=>{
 });
 document.addEventListener('change', e=>{
   const t=e.target, id=t.id;
-  if(id==='calWho'){ S.cal.who=t.value; render(); }
+  if(id==='resEvent'){const r=resultState();r.id=t.value;r.rows=null;r.text='';r.preview=null;r.kind='판매';r.source=(evById(r.id)||{}).channel||'';resultLoadFormat(r);render();}
+  else if(id==='resKind'||id==='resSource'){const r=resultState();r.text=document.getElementById('resText').value;if(id==='resKind'){r.kind=t.value;r.source=r.kind==='판매'?(evById(r.id)||{}).channel||'':'';}else r.source=t.value;resultLoadFormat(r);render();}
+  else if(id==='calWho'){ S.cal.who=t.value; render(); }
   else if(id==='schType' && S.cal){ S.cal.schType=t.value; }
   else if(id==='fChannel'){ S.channel=t.value; render(); }
   else if(id==='fBrand'){ S.brand=t.value; render(); }
@@ -1382,7 +1426,7 @@ async function saveEvent(submit, to){
   else toast(submit?'등록했어요!'+(j.late?' (등록 마감이 지나 기한 미달로 표시돼요)':'')+' → 다음은 마케팅팀 기획안 차례예요':'저장했어요');
   goEvent(j.saved, isNew||submit?'prog':'cond'); if(!submit && !isNew) S.tab='cond'; render(); window.scrollTo(0,0);
 }
-function logout(silent){ if(S.token && !silent) api('logout',{}).catch(()=>{}); S.token=''; sset('pa_token',''); S.me=null; S.data=null; S.roster=null; S.view='pipeline'; render(); }
+function logout(silent){ if(S.token && !silent) api('logout',{}).catch(()=>{}); S.token=''; sset('pa_token',''); S.me=null; S.data=null; S.roster=null; S.result=null; S.view='home'; S.delay=null; S.query=''; render(); }
 
 // ===== 시작 =====
 const HASH=(location.hash.match(/^#(EV-\d+)/)||[])[1]||'';
@@ -1392,7 +1436,7 @@ function openHash(){ if(HASH && S.data && evById(HASH) && !S.hashDone){ S.hashDo
   if(S.token){ try{ const j=await api('bootstrap',{}); S.me=j.data.me; openHash(); render(); } catch(e){ S.token=''; sset('pa_token',''); render(); } }
 })();
 // 5분마다 새로고침 (입력·작성 중이 아닐 때)
-setInterval(async()=>{ if(S.token && S.me && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && !S.send && !S.proof && !S.cancel && !S.del && !S.zoom && !(S.cal&&S.cal.schSel&&S.cal.schSel.length) && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ S.quiet=true; try{ await api('bootstrap',{}); render(); }catch(e){} S.quiet=false; } }, 180000);
+setInterval(async()=>{ if(!S.busy && S.token && S.me && S.view!=='results' && !(S.view==='event'&&S.tab==='result') && !S.draft && !S.pendingPin && !S.pending.length && !S.adEdit && !S.send && !S.proof && !S.cancel && !S.delay && !S.del && !S.zoom && !(S.cal&&S.cal.schSel&&S.cal.schSel.length) && document.visibilityState==='visible' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){ S.quiet=true; try{ await api('bootstrap',{}); render(); }catch(e){} S.quiet=false; } }, 180000);
 </script>
 </body>
 </html>
