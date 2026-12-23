@@ -417,7 +417,7 @@ function sideView(){
   const des=S.me.team==='디자인';const items=des?[['home','내 작업',n],['timeline','작업 일정'],['pipeline','전체 행사']]:[['home','내 업무',n],['pipeline','전체 행사'],['timeline','일정 관리'],['budget','예산 관리'],['results','성과 분석']]; if(S.me.team==='마케팅') items.push(['delay','지연 관리'],['settings','설정']);
   const unread=unreadCount();
   return `<aside class="side">
-  <div style="font-weight:700;font-size:17px;padding:4px 12px 12px">행사 광고 통합관리</div><div class="v18-preview-mark">UX 21.2 · 서버 v21.4</div>
+  <div style="font-weight:700;font-size:17px;padding:4px 12px 12px">행사 광고 통합관리</div><div class="v18-preview-mark">UX 21.4 · 서버 v21.4</div>
   <button class="btn" data-act="notice" style="justify-content:space-between;display:flex;align-items:center;gap:6px;margin-bottom:10px;white-space:normal;text-align:left" aria-expanded="${!!S.showNotice}">${unread?`<span>확인할 알림</span><span class="chip n">${unread}</span>`:'<span class="muted small" style="font-weight:400">알림 없음</span>'}</button>
   <nav aria-label="주 메뉴" style="display:flex;flex-direction:column;gap:2px">
   ${items.map(([k,t,b])=>`<button class="nav${S.view===k||(k==='pipeline'&&S.view==='event')?' on':''}" data-act="go" data-v="${k}">${t}${b?`<span class="chip y" style="margin-left:auto">${b}</span>`:''}</button>`).join('')}
@@ -2062,7 +2062,14 @@ function p214Parse(sheets,kind){
  const rows=[];function sheet(n,headers){let a=sheets[n];if(!a||!headers.every((h,i)=>a[0][i]===h))throw Error('Unsupported sheet/header: '+n);return a.slice(1);}
  if(kind==='sales'){for(const r of sheet('SALES',['날짜','채널상품명','채널상품번호'])){if(!/^\d+$/.test(String(r[2]))||!/^\d{4}-\d{2}-\d{2}$/.test(String(r[0])))continue;rows.push({date:date(r[0]),product:String(r[2]),name:String(r[1]),gross:num(r[13]),net:num(r[14]),qty:num(r[18]),orders:num(r[10]),visits:num(r[22]),channel:String(r[9])});}}
  if(kind==='agency'){for(const [n,media] of [['IGraw','메타'],['카카오모먼트raw','카카오모먼트']]){let ig=n==='IGraw';for(const r of sheet(n,['캠페인','광고그룹','광고소재'])){if(!r[0]||!r[2]||!date(r[ig?4:3]))continue;let conv=ig&&/Conversion/i.test(r[0]);rows.push({media,date:date(r[ig?4:3]),campaign:String(r[0]),group:String(r[1]||''),name:String(r[2]),placement:ig?String(r[3]||''):'',cost:num(r[ig?16:9]),impressions:num(r[ig?5:4]),clicks:num(r[ig?8:5]),linkClicks:ig?num(r[8]):null,conversion:conv,purchases:conv?num(r[9]):null,revenue:conv?num(r[10]):null});}}}
- if(kind==='cash'){let a=sheets['결과데이터'];if(!a)throw Error('Unsupported cash report');let d='',click=null,participants=null;for(const r of a){if(r[1]==='일정')d=date(r[2]);if(String(r[1]).includes('정답 찾으러 가기 총 클릭수'))click=num(String(r[1]).split(':')[1]);if(String(r[1]).includes('총 참여자'))participants=num(r[2]);}if(!d||click===null||participants===null)throw Error('Cash report fields missing');rows.push({media:'캐시워크',date:d,campaign:'돈버는퀴즈',group:'',name:'돈버는퀴즈',cost:null,clicks:click,participants,impressions:null,conversion:false});}
+ if(kind==='cash'){
+  const a=sheets['결과데이터'];if(!a)throw Error('캐시워크 결과데이터 시트를 찾을 수 없습니다.');
+  let d='',click=null,participants=null;
+  const label=v=>String(v??'').replace(/\s+/g,'').replace(/^[*＊]+/,'');
+  const metric=(r,i,inline)=>{const values=[inline,...r.slice(i+1)];for(const v of values){if(v==null||String(v).trim()==='')continue;const s=String(v).trim().replace(/[,\s]/g,'');if(/^\d+(?:명|회|건)?$/.test(s))return Number(s.replace(/[명회건]$/,''));}return null;};
+  for(const r of a){for(let i=0;i<r.length;i++){const t=label(r[i]);if(t==='일정'){for(const v of r.slice(i+1)){const found=date(v);if(found){d=found;break;}}}if(t.startsWith('정답찾으러가기총클릭수')){const v=metric(r,i,String(r[i]).split(/[:：]/).slice(1).join(':'));if(v!==null)click=v;}if(t==='총참여자'||t.startsWith('총참여자:')||t.startsWith('총참여자：')){const v=metric(r,i,String(r[i]).split(/[:：]/).slice(1).join(':'));if(v!==null)participants=v;}}}
+  const missing=[!d?'일정':'',click===null?'정답 찾으러 가기 총 클릭수':'',participants===null?'총 참여자':''].filter(Boolean);if(missing.length)throw Error('캐시워크 필수 항목을 찾지 못했습니다: '+missing.join(', '));
+  rows.push({media:'캐시워크',date:d,campaign:'돈버는퀴즈',group:'',name:'돈버는퀴즈',cost:null,clicks:click,participants,impressions:null,conversion:false});}
  if(!rows.length)throw Error('상세 데이터가 없습니다.');const seen=new Set();for(const r of rows){const k=kind==='sales'?JSON.stringify([r.date,r.channel,r.product]):JSON.stringify([r.date,r.media,r.campaign,r.group,r.name,r.placement]);if(seen.has(k))throw Error('중복 상세 행: '+k);seen.add(k);}return rows;
 }
 (function(){
